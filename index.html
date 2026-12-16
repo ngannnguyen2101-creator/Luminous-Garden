@@ -1,0 +1,3953 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f3f0e6" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@400;500&display=swap" rel="stylesheet" />
+  <title>Khu vườn phát sáng</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f0e6;
+      --surface: #fbfaf4;
+      --surface-soft: #e9ebdf;
+      --ink: #2e3b31;
+      --muted: #677367;
+      --line: #d7ddcf;
+      --sage: #829178;
+      --sage-deep: #52654e;
+      --moss: #354a39;
+      --wood: #765d48;
+      --blush: #d9aaa5;
+      --page-wash:
+        radial-gradient(ellipse at 82% 15%, rgba(185, 196, 165, 0.25), transparent 34rem),
+        radial-gradient(ellipse at 10% 42%, rgba(231, 218, 183, 0.34), transparent 30rem),
+        #f3f0e6;
+      --overlay: rgba(251, 250, 244, 0.92);
+      --shadow: 0 18px 44px rgba(46, 59, 49, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      min-height: 100%;
+      scroll-behavior: smooth;
+      scroll-padding-top: 24px;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--page-wash);
+      color: var(--ink);
+      font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+      line-height: 1.6;
+      transition: background-color 260ms ease, color 260ms ease;
+    }
+
+    body.is-night {
+      color-scheme: dark;
+      --page: #17251d;
+      --surface: #1d2d23;
+      --surface-soft: #23372b;
+      --ink: #f1eee2;
+      --muted: #c1c9b8;
+      --line: #415243;
+      --sage: #9ba98b;
+      --sage-deep: #c2cbb2;
+      --moss: #d7dfca;
+      --wood: #d4bd9b;
+      --page-wash:
+        radial-gradient(ellipse at 82% 15%, rgba(96, 123, 94, 0.22), transparent 36rem),
+        radial-gradient(ellipse at 15% 50%, rgba(71, 99, 76, 0.20), transparent 32rem),
+        #17251d;
+      --overlay: rgba(29, 45, 35, 0.94);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+    }
+
+    a { color: inherit; }
+
+    a:focus-visible,
+    button:focus-visible,
+    .bar-row:focus-visible {
+      outline: 2px solid var(--sage-deep);
+      outline-offset: 4px;
+    }
+
+    .site-shell {
+      width: min(1320px, calc(100% - 64px));
+      margin: 0 auto;
+      padding-bottom: 36px;
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 70px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(16px, 2.5vw, 34px);
+    }
+
+    .nav-links a,
+    .site-footer a {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      text-underline-offset: 5px;
+    }
+
+    .nav-links a:hover,
+    .site-footer a:hover {
+      color: var(--moss);
+      text-decoration: underline;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #82976e;
+    }
+
+    .welcome-banner {
+      position: relative;
+      display: flex;
+      min-height: clamp(430px, 56vh, 620px);
+      align-items: center;
+      padding: clamp(58px, 8vw, 106px) clamp(8px, 4vw, 58px);
+      isolation: isolate;
+    }
+
+    .welcome-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+    }
+
+    .welcome-art {
+      position: absolute;
+      z-index: 0;
+      top: 50%;
+      right: 3%;
+      width: min(39vw, 470px);
+      color: var(--sage);
+      opacity: 0.28;
+      pointer-events: none;
+      transform: translateY(-48%);
+    }
+
+    .welcome-art svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .botanical-leaf {
+      fill: currentColor;
+      fill-opacity: 0.18;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
+
+    .botanical-vein {
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-width: 1.2;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--sage-deep);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: "Lora", "Segoe UI", system-ui, Georgia, "Times New Roman", serif;
+      font-weight: 500;
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(48px, 7.3vw, 96px);
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+    }
+
+    .welcome-tagline {
+      margin: 22px 0 8px;
+      color: var(--wood);
+      font-family: "Lora", "Segoe UI", system-ui, Georgia, "Times New Roman", serif;
+      font-size: clamp(21px, 2.4vw, 29px);
+      line-height: 1.3;
+    }
+
+    .welcome-intro {
+      max-width: 650px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .welcome-guide {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      margin: 24px 0 0;
+      padding: 0;
+      color: var(--ink);
+      font-size: 14px;
+      list-style: none;
+    }
+
+    .welcome-guide li::before {
+      margin-right: 8px;
+      color: var(--sage);
+      content: "•";
+    }
+
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 32px;
+      color: var(--sage-deep);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .scroll-cue span:last-child {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border: 1px solid var(--sage);
+      border-radius: 50%;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .garden-section,
+    .collection-section,
+    .insights-section,
+    .about-section {
+      scroll-margin-top: 28px;
+    }
+
+    .garden-section { padding-top: 16px; }
+
+    .section-heading {
+      max-width: 820px;
+      margin-bottom: 28px;
+    }
+
+    .section-heading h2,
+    .about-copy h2 {
+      margin: 0;
+      font-size: clamp(34px, 4.2vw, 54px);
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+    }
+
+    .section-intro {
+      max-width: 660px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .canvas-panel {
+      position: relative;
+      width: 100%;
+      height: min(92vh, 900px);
+      min-height: 680px;
+      background: #dce5d8;
+      isolation: isolate;
+    }
+
+    #garden-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #garden-canvas.dragging { cursor: grabbing; }
+
+    .canvas-info,
+    .mode-toggle,
+    .selected-name {
+      position: absolute;
+      z-index: 2;
+      background: var(--overlay);
+      color: var(--ink);
+      backdrop-filter: blur(10px);
+    }
+
+    .canvas-info {
+      top: 18px;
+      left: 18px;
+      max-width: calc(100% - 36px);
+      padding: 10px 13px;
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .mode-toggle {
+      top: 18px;
+      right: 18px;
+      display: flex;
+      gap: 3px;
+      padding: 4px;
+    }
+
+    .mode-toggle button {
+      min-width: 64px;
+      min-height: 42px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-toggle button.active {
+      background: var(--surface-soft);
+      color: var(--moss);
+    }
+
+    .selected-name {
+      right: 18px;
+      bottom: 18px;
+      max-width: calc(100% - 36px);
+      padding: 11px 14px;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .selected-name span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .selected-name strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 5;
+      display: none;
+      inset: 0;
+      padding: 28px;
+      place-items: center;
+      background: var(--surface);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .fallback strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: 20px;
+    }
+
+    .collection-section,
+    .insights-section,
+    .about-section {
+      padding-top: clamp(72px, 9vw, 124px);
+    }
+
+    .flower-collection {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .flower-entry {
+      min-width: 0;
+      padding: 18px 10px 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .flower-entry h3 {
+      margin: 0;
+      color: var(--moss);
+      font-size: clamp(19px, 2vw, 25px);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .insights-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      max-width: none;
+    }
+
+    .sample-label {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      background: var(--surface-soft);
+      color: var(--sage-deep);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .chart-region {
+      padding: 12px 0 4px;
+      border-block: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    #chart {
+      display: block;
+      width: 100%;
+      height: 390px;
+      touch-action: manipulation;
+    }
+
+    #chart .axis {
+      font-family: inherit;
+    }
+
+    .axis text {
+      fill: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .axis path,
+    .axis line {
+      stroke: var(--line);
+    }
+
+    .value {
+      fill: var(--ink);
+      font-family: inherit;
+    }
+
+    .bar-row:focus-visible { outline: none; }
+
+    .bar-row:focus-visible .bar {
+      stroke: var(--moss);
+      stroke-width: 2px;
+    }
+
+    .about-section {
+      margin-top: 12px;
+      padding-bottom: clamp(64px, 8vw, 108px);
+      border-top: 1px solid var(--line);
+    }
+
+    .about-copy {
+      display: grid;
+      grid-template-columns: minmax(180px, 0.65fr) minmax(0, 1.35fr);
+      column-gap: clamp(28px, 7vw, 110px);
+      row-gap: 18px;
+      max-width: 1020px;
+      padding-top: 52px;
+    }
+
+    .about-heading { grid-column: 1; }
+
+    .about-copy h2 {
+      font-size: clamp(32px, 4vw, 48px);
+    }
+
+    .about-lead {
+      margin: 18px 0 0;
+      color: var(--wood);
+      font-family: "Lora", "Segoe UI", system-ui, Georgia, "Times New Roman", serif;
+      font-size: clamp(19px, 2vw, 24px);
+      line-height: 1.45;
+    }
+
+    .about-story {
+      grid-column: 2;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .about-story p {
+      margin: 0;
+    }
+
+    .about-story p + p {
+      margin-top: 16px;
+    }
+
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px 0 6px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .site-footer p {
+      margin: 0;
+      font-family: "Lora", "Segoe UI", system-ui, Georgia, "Times New Roman", serif;
+      font-size: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .site-shell { width: min(100% - 40px, 760px); }
+      .welcome-banner { min-height: 470px; }
+      .canvas-panel {
+        height: min(72vh, 760px);
+        min-height: 520px;
+      }
+      .flower-collection { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .about-copy {
+        grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .site-shell { width: calc(100% - 32px); }
+      .site-nav {
+        min-height: 0;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 17px 0;
+      }
+      .nav-links { gap: 8px 18px; }
+      .nav-links a { font-size: 13px; }
+      .live-badge { font-size: 12px; }
+      .welcome-banner {
+        min-height: 0;
+        padding: 64px 0 58px;
+      }
+      .welcome-art {
+        top: 48%;
+        right: -2%;
+        width: min(58vw, 280px);
+        opacity: 0.20;
+      }
+      h1 { font-size: clamp(43px, 12vw, 68px); }
+      .welcome-tagline { margin-top: 17px; }
+      .welcome-intro { font-size: 16px; }
+      .welcome-guide {
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 18px;
+        font-size: 14px;
+      }
+      .scroll-cue { margin-top: 22px; }
+      .section-heading { margin-bottom: 22px; }
+      .section-heading h2 { font-size: clamp(32px, 9vw, 44px); }
+      .section-intro { font-size: 15px; }
+      .canvas-panel {
+        height: min(66vh, 560px);
+        min-height: 390px;
+      }
+      .canvas-info {
+        top: 12px;
+        right: auto;
+        left: 12px;
+        max-width: calc(100% - 24px);
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .mode-toggle {
+        top: 62px;
+        right: auto;
+        left: 12px;
+      }
+      .mode-toggle button {
+        min-width: 62px;
+        min-height: 40px;
+      }
+      .selected-name {
+        right: 12px;
+        bottom: 12px;
+        max-width: calc(100% - 24px);
+        padding: 9px 11px;
+      }
+      .selected-name strong { font-size: 14px; }
+      .collection-section,
+      .insights-section,
+      .about-section {
+        padding-top: 72px;
+      }
+      .flower-collection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .flower-entry { padding: 14px 4px 18px; }
+      .insights-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .chart-region { padding-top: 4px; }
+      #chart { height: 350px; }
+      .about-copy {
+        display: block;
+        padding-top: 34px;
+      }
+      .about-copy h2 { margin-bottom: 18px; }
+      .about-story { margin: 18px 0 16px; font-size: 16px; }
+      .site-footer { align-items: flex-start; flex-direction: column; gap: 8px; }
+    }
+
+    @media (max-width: 360px) {
+      .nav-links { gap: 8px 14px; }
+      .flower-collection { grid-template-columns: 1fr; }
+      #chart { height: 370px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+      .live-dot { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="site-shell">
+    <nav class="site-nav" aria-label="Điều hướng chính">
+      <div class="nav-links">
+        <a href="#garden">Khu vườn</a>
+        <a href="#collection">Bộ sưu tập hoa</a>
+        <a href="#insights">Thống kê</a>
+        <a href="#about">Về khu vườn</a>
+      </div>
+      <div class="live-badge"><span class="live-dot" aria-hidden="true"></span>Vườn đang lung linh</div>
+    </nav>
+
+    <header class="welcome-banner" id="welcome" aria-labelledby="page-title">
+      <div class="welcome-art" aria-hidden="true">
+        <svg viewBox="0 0 480 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path class="botanical-vein" d="M254 370C260 295 235 220 257 145C269 104 294 66 330 25" />
+          <path class="botanical-vein" d="M254 294C210 254 166 221 116 205M253 251C301 221 345 185 383 140M249 199C213 163 191 123 184 77M267 143C310 123 348 91 366 56" />
+          <path class="botanical-leaf" d="M115 205C132 161 176 153 212 179C188 211 151 225 115 205Z" />
+          <path class="botanical-vein" d="M120 204C153 192 179 184 205 180" />
+          <path class="botanical-leaf" d="M383 140C342 130 315 151 310 187C344 190 370 171 383 140Z" />
+          <path class="botanical-vein" d="M379 143C354 157 336 170 315 184" />
+          <path class="botanical-leaf" d="M184 77C220 91 237 123 224 155C191 138 177 108 184 77Z" />
+          <path class="botanical-vein" d="M187 82C200 108 211 129 222 151" />
+          <path class="botanical-leaf" d="M366 56C330 54 305 78 306 113C339 110 362 87 366 56Z" />
+          <path class="botanical-vein" d="M362 60C341 76 326 91 309 110" />
+          <path class="botanical-leaf" d="M272 306C311 286 347 303 359 337C326 354 291 341 272 306Z" />
+          <path class="botanical-vein" d="M278 309C307 321 329 330 354 337" />
+        </svg>
+      </div>
+      <div class="welcome-copy">
+        <p class="eyebrow">Một khu vườn thực vật tương tác</p>
+        <h1 id="page-title">Khu vườn phát sáng</h1>
+        <p class="welcome-tagline">Nơi ánh sáng khẽ đánh thức những sắc hoa.</p>
+        <p class="welcome-intro">
+          Hãy thong thả dạo quanh khu vườn, ngắm những loài hoa dịu dàng và khám phá
+          cách không gian đổi thay khi ngày nhường chỗ cho đêm.
+        </p>
+        <ul class="welcome-guide" aria-label="Hướng dẫn thao tác">
+          <li>Kéo để đổi góc nhìn</li>
+          <li>Chạm hoa để khám phá loài</li>
+          <li>Dùng Ngày và Đêm để đổi ánh sáng</li>
+        </ul>
+        <a class="scroll-cue" href="#garden">
+          <span>Cuộn xuống để dạo vườn</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="garden-section" id="garden" aria-labelledby="garden-title">
+      <div class="section-heading">
+        <p class="eyebrow">Dạo bước giữa những sắc hoa</p>
+        <h2 id="garden-title">Khu vườn đang chờ bạn khám phá</h2>
+        <p class="section-intro">
+          Xoay góc nhìn để tìm những cụm hoa, lối đi và ánh đèn ẩn mình trong khu vườn.
+        </p>
+      </div>
+      <div class="canvas-panel" id="canvas-panel">
+        <canvas id="garden-canvas" aria-label="Mô hình khu vườn phát sáng 3D"></canvas>
+        <div class="canvas-info">Kéo để xoay · Chọn hoa để khám phá</div>
+        <div class="mode-toggle" role="group" aria-label="Chế độ ánh sáng">
+          <button type="button" id="day-mode" class="active" aria-pressed="true">Ngày</button>
+          <button type="button" id="night-mode" aria-pressed="false">Đêm</button>
+        </div>
+        <div class="selected-name" aria-live="polite">
+          <span>Đang chọn</span>
+          <strong id="selected-label">Tất cả loài hoa</strong>
+        </div>
+        <div class="fallback" id="fallback" role="alert"></div>
+      </div>
+    </section>
+
+    <section class="collection-section" id="collection" aria-labelledby="collection-title">
+      <div class="section-heading">
+        <p class="eyebrow">Bộ sưu tập</p>
+        <h2 id="collection-title">Năm sắc hoa trong khu vườn</h2>
+        <p class="section-intro">
+          Mỗi loài góp một nét riêng vào khung cảnh. Hãy chọn hoa trong khu vườn 3D
+          hoặc biểu đồ để quan sát chúng nổi bật.
+        </p>
+      </div>
+      <ul class="flower-collection">
+        <li class="flower-entry"><h3>Peony – Hoa mẫu đơn</h3></li>
+        <li class="flower-entry"><h3>Lily – Hoa ly</h3></li>
+        <li class="flower-entry"><h3>Tulip – Hoa tulip</h3></li>
+        <li class="flower-entry"><h3>Lavender – Hoa oải hương</h3></li>
+        <li class="flower-entry"><h3>Hydrangea – Hoa cẩm tú cầu</h3></li>
+      </ul>
+    </section>
+
+    <section class="insights-section" id="insights" aria-labelledby="insights-title">
+      <div class="section-heading insights-heading">
+        <div>
+          <p class="eyebrow">Ghi chép khu vườn</p>
+          <h2 id="insights-title">Số lượng hoa phát sáng</h2>
+          <p class="section-intro">Một góc nhìn nhỏ về những loài hoa đang hiện diện.</p>
+        </div>
+        <div class="sample-label">DỮ LIỆU MINH HỌA</div>
+      </div>
+      <div class="chart-region">
+        <svg id="chart" role="img" aria-label="Biểu đồ số lượng hoa phát sáng theo loại"></svg>
+      </div>
+    </section>
+
+    <section class="about-section" id="about" aria-labelledby="about-title">
+      <div class="about-copy">
+        <div class="about-heading">
+          <h2 id="about-title">Về khu vườn</h2>
+          <p class="about-lead">Một góc nhỏ dành cho những điều dịu dàng.</p>
+        </div>
+        <div class="about-story">
+          <p>Có những vẻ đẹp không cần rực rỡ để được chú ý. Chúng hiện diện trong từng cánh hoa, sắc lá và những tia sáng len qua khu vườn.</p>
+          <p>Khu vườn này là nơi năm loài hoa cùng khoe sắc, nơi ánh sáng và thời gian tạo nên những khung cảnh khác nhau. Mỗi bông hoa mang một nét riêng, góp phần tạo nên một không gian sống động và bình yên.</p>
+          <p>Hãy dành một chút thời gian để khám phá, quan sát và tìm thấy góc vườn mà bạn yêu thích.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Khu vườn phát sáng</p>
+      <a href="#welcome">Trở về đầu trang ↑</a>
+    </footer>
+  </main>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    // Một nguồn dữ liệu trung tâm cho cả mô hình 3D và biểu đồ D3.
+    const flowerTypes = [
+      { type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2" },
+      { type: "lily", name: "Lily – Hoa ly", color: "#efcf70" },
+      { type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78" },
+      { type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff" },
+      { type: "hydrangea", name: "Hydrangea – Hoa cẩm tú cầu", color: "#70a9df" }
+    ];
+
+    const regionNames = {
+      central_garden: "Vườn trung tâm",
+      lavender_garden: "Vườn oải hương",
+      glowing_lake: "Hồ phát sáng"
+    };
+
+    const gardenFlowers = [
+      { id: "peony-01", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "central_garden", position: [-3.6, 0.8, 0.86] },
+      { id: "peony-02", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "central_garden", position: [-2.0, -0.8, 0.82] },
+      { id: "peony-03", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "central_garden", position: [-0.7, 2.8, 0.88] },
+      { id: "peony-04", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "central_garden", position: [1.5, 2.5, 0.84] },
+      { id: "peony-05", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "central_garden", position: [2.9, 1.5, 0.86] },
+      { id: "peony-06", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "lavender_garden", position: [-6.5, 2.0, 0.84] },
+      { id: "peony-07", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "glowing_lake", position: [2.8, -4.0, 0.84] },
+      { id: "peony-08", type: "peony", name: "Peony – Hoa mẫu đơn", color: "#d98ac2", region: "glowing_lake", position: [2.2, -5.4, 0.88] },
+      { id: "lily-01", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "central_garden", position: [-0.7, -4.6, 0.86] },
+      { id: "lily-02", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "central_garden", position: [1.5, -4.5, 0.82] },
+      { id: "lily-03", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "central_garden", position: [-4.0, -0.5, 0.88] },
+      { id: "lily-04", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "central_garden", position: [-1.5, 3.8, 0.82] },
+      { id: "lily-05", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "glowing_lake", position: [7.2, -2.8, 0.84] },
+      { id: "lily-06", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "central_garden", position: [7.1, 1.4, 0.82] },
+      { id: "lily-07", type: "lily", name: "Lily – Hoa ly", color: "#efcf70", region: "glowing_lake", position: [2.5, -7.6, 0.84] },
+      { id: "tulip-01", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "lavender_garden", position: [-7.8, 1.8, 0.78] },
+      { id: "tulip-02", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "central_garden", position: [0.4, 3.7, 0.85] },
+      { id: "tulip-03", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "central_garden", position: [3.9, 0.2, 0.90] },
+      { id: "tulip-04", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "central_garden", position: [3.4, 3.0, 0.83] },
+      { id: "tulip-05", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "glowing_lake", position: [5.8, -2.2, 0.82] },
+      { id: "tulip-06", type: "tulip", name: "Tulip – Hoa tulip", color: "#f07f78", region: "glowing_lake", position: [8.4, -0.6, 0.80] },
+      { id: "lavender-01", type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff", region: "lavender_garden", position: [-4.6, -3.2, 0.90] },
+      { id: "lavender-02", type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff", region: "lavender_garden", position: [-5.7, -3.7, 0.83] },
+      { id: "lavender-03", type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff", region: "lavender_garden", position: [-5.2, -4.7, 0.78] },
+      { id: "lavender-04", type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff", region: "central_garden", position: [4.2, 4.0, 0.85] },
+      { id: "lavender-05", type: "lavender", name: "Lavender – Hoa oải hương", color: "#9b75ff", region: "central_garden", position: [5.3, 4.3, 0.84] },
+      { id: "hydrangea-01", type: "hydrangea", name: "Hydrangea – Hoa cẩm tú cầu", color: "#70a9df", region: "central_garden", position: [-0.2, -1.8, 0.83] },
+      { id: "hydrangea-02", type: "hydrangea", name: "Hydrangea – Hoa cẩm tú cầu", color: "#70a9df", region: "lavender_garden", position: [-7.8, -0.1, 0.78] },
+      { id: "hydrangea-03", type: "hydrangea", name: "Hydrangea – Hoa cẩm tú cầu", color: "#70a9df", region: "glowing_lake", position: [8.4, -2.3, 0.85] },
+      { id: "hydrangea-04", type: "hydrangea", name: "Hydrangea – Hoa cẩm tú cầu", color: "#70a9df", region: "glowing_lake", position: [8.0, -7.4, 0.90] }
+    ];
+
+    const canvas = document.getElementById("garden-canvas");
+    const canvasPanel = document.getElementById("canvas-panel");
+    const fallback = document.getElementById("fallback");
+    const selectedLabel = document.getElementById("selected-label");
+    let selectedType = null;
+    const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let scene, camera, renderer, root, raycaster, pointer;
+    let dragging = false;
+    let moved = false;
+    let renderPaused = false;
+    let animationFrameId = null;
+    let previousPointer = { x: 0, y: 0 };
+    let rotationTarget = { x: -0.14, y: 0 };
+    const flowerObjects = [];
+    const animatedObjects = [];
+    let atmosphereMode = "day";
+    let atmosphereBlend = 1;
+    let skyMaterial;
+    let hemisphereLight;
+    let keyLight;
+    let rimLight;
+    const nightKeyColor = new THREE.Color(0xb4c7df);
+    const dayKeyColor = new THREE.Color(0xfff6dc);
+    const nightRimColor = new THREE.Color(0x6f91bd);
+    const dayRimColor = new THREE.Color(0x829cff);
+    const nightFogColor = new THREE.Color().setRGB(0.035, 0.065, 0.16);
+    const dayFogColor = new THREE.Color(0xd6e8ee);
+    let stars;
+    let fireflies;
+    let moon;
+    let floatingParticles;
+    let gardenPathCurve;
+    let lanternGlassMaterial;
+    let lanternBulbMaterial;
+    const gardenPathWidth = 1.45;
+    const gardenGroundHeight = 0.01;
+    const lanternLights = [];
+    let rabbitMascot;
+    let rabbitModel;
+    let rabbitTarget = null;
+    let rabbitState = "observing";
+    let rabbitRoute = [];
+    let rabbitRouteIndex = 0;
+    let rabbitDestinationRegionIndex = 0;
+    let rabbitStateTimer = 1;
+    let rabbitWaterTimer = 0;
+    let rabbitWalkPhase = 0;
+    let rabbitBlinkTimer = 2.4;
+    let rabbitBlinkClosedTimer = 0;
+    let rabbitVisitedFlowerIds = new Set();
+    let rabbitHead;
+    let rabbitTorso;
+    let rabbitSkirt;
+    let rabbitBow;
+    let rabbitLeftEar;
+    let rabbitRightEar;
+    let rabbitLeftArm;
+    let rabbitRightArm;
+    let rabbitLeftLeg;
+    let rabbitRightLeg;
+    let rabbitEyes = [];
+    let rabbitWateringCan;
+    let rabbitWaterDrops;
+    let rabbitWaterFlower = null;
+    let rabbitWaterFlowerLight = null;
+    let rabbitWaterFlowerLightIntensity = 0;
+    let rabbitWaterFlowerRotation = 0;
+    let rabbitNavigationGrid = null;
+    let rabbitObstacleCircles = [];
+    let previousAnimationTime = null;
+
+    function showFallback(title, message) {
+      fallback.style.display = "grid";
+      fallback.innerHTML = `<div><strong>${title}</strong>${message}</div>`;
+    }
+
+    function initThree() {
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance"
+        });
+      } catch (error) {
+        showFallback("Không thể mở không gian 3D", "Thiết bị hoặc trình duyệt chưa hỗ trợ WebGL. Hãy bật hỗ trợ phần cứng và tải lại trang.");
+        return false;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x344873, 0.022);
+      scene.background = nightFogColor.clone();
+
+      camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+      camera.position.set(0, 7.2, 14.5);
+      camera.lookAt(0, 1.2, 0);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+      root = new THREE.Group();
+      scene.add(root);
+
+      hemisphereLight = new THREE.HemisphereLight(0xeef4ff, 0x91ad83, 2.2);
+      scene.add(hemisphereLight);
+      keyLight = new THREE.DirectionalLight(0xfff6dc, 1.8);
+      keyLight.position.set(-5, 10, 8);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.left = -10;
+      keyLight.shadow.camera.right = 10;
+      keyLight.shadow.camera.top = 10;
+      keyLight.shadow.camera.bottom = -10;
+      keyLight.shadow.bias = -0.0004;
+      scene.add(keyLight);
+      rimLight = new THREE.PointLight(0x829cff, 20, 18);
+      rimLight.position.set(7, 5, -6);
+      scene.add(rimLight);
+
+      buildNightAtmosphere();
+
+      buildGround();
+      buildGarden();
+      buildParticles();
+      buildMushrooms();
+      buildGardenLanterns();
+      buildRabbitMascot();
+
+      canvas.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        renderPaused = true;
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        showFallback("Kết nối đồ họa đã tạm dừng", "Ngữ cảnh WebGL bị mất. Hãy khôi phục trình duyệt hoặc tải lại trang để tiếp tục tham quan.");
+      });
+
+      canvas.addEventListener("webglcontextrestored", () => {
+        if (!renderPaused) return;
+        renderPaused = false;
+        fallback.style.display = "none";
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.resetState();
+        resizeRenderer();
+        animate();
+      });
+
+      resizeRenderer();
+      bindGestures();
+      animate();
+      return true;
+    }
+
+    function buildNightAtmosphere() {
+      skyMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uAtmosphereBlend: { value: atmosphereBlend },
+          uDayTop: { value: new THREE.Color(0x80b8df) },
+          uDayHorizon: { value: new THREE.Color(0xd6e8ee) },
+          uNightTop: { value: nightFogColor.clone() },
+          uNightHorizon: { value: new THREE.Color().setRGB(0.05, 0.08, 0.18) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPosition;
+          void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform float uAtmosphereBlend;
+          uniform vec3 uDayTop;
+          uniform vec3 uDayHorizon;
+          uniform vec3 uNightTop;
+          uniform vec3 uNightHorizon;
+          varying vec3 vWorldPosition;
+          void main() {
+            float elevation = normalize(vWorldPosition - cameraPosition).y;
+            float gradient = smoothstep(-0.52, -0.01, elevation);
+            vec3 daySky = mix(uDayHorizon, uDayTop, gradient);
+            vec3 nightSky = mix(uNightHorizon, uNightTop, gradient);
+            gl_FragColor = vec4(mix(nightSky, daySky, uAtmosphereBlend), 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+        side: THREE.BackSide,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false
+      });
+
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(60, 32, 24),
+        skyMaterial
+      );
+      skyDome.renderOrder = -1000;
+      scene.add(skyDome);
+
+      const starPositions = [];
+      for (let i = 0; i < 220; i++) {
+        starPositions.push(
+          (Math.random() - 0.5) * 38,
+          6.5 + Math.random() * 13,
+          -24 - Math.random() * 14
+        );
+      }
+      const starGeometry = new THREE.BufferGeometry();
+      starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+      stars = new THREE.Points(
+        starGeometry,
+        new THREE.PointsMaterial({
+          color: 0xe8efff,
+          size: 1.8,
+          sizeAttenuation: false,
+          transparent: true,
+          opacity: 0,
+          fog: false,
+          depthWrite: false
+        })
+      );
+      scene.add(stars);
+
+      const fireflyPositions = [];
+      for (let i = 0; i < 34; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2 + Math.random() * 7.5;
+        fireflyPositions.push(
+          Math.cos(angle) * radius,
+          0.6 + Math.random() * 2.8,
+          Math.sin(angle) * radius
+        );
+      }
+      const fireflyGeometry = new THREE.BufferGeometry();
+      fireflyGeometry.setAttribute("position", new THREE.Float32BufferAttribute(fireflyPositions, 3));
+      fireflies = new THREE.Points(
+        fireflyGeometry,
+        new THREE.PointsMaterial({
+          color: 0xffdf89,
+          size: 0.075,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      scene.add(fireflies);
+
+      moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xdce5ee, transparent: true, opacity: 0 })
+      );
+      moon.position.set(-7.5, 10.5, -12);
+      scene.add(moon);
+    }
+
+    function buildGardenLanterns() {
+      if (root.getObjectByName("garden-lamp-01")) return;
+      lanternLights.length = 0;
+
+      const placements = [
+        { id: "garden-lamp-01", pathT: 0.30, side: 1 },
+        { id: "garden-lamp-02", pathT: 0.68, side: -1 }
+      ];
+      const baseRadius = 0.38;
+      const sideOffset = gardenPathWidth * 0.5 + baseRadius + 0.15;
+      const bambooMaterial = new THREE.MeshStandardMaterial({
+        color: 0xa2ad59,
+        roughness: 0.82
+      });
+      const bambooLightMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb9b76a,
+        roughness: 0.75
+      });
+      const bambooNodeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x778a48,
+        roughness: 0.8
+      });
+      const vineMaterial = new THREE.MeshStandardMaterial({
+        color: 0x54764a,
+        roughness: 0.9
+      });
+      const leafMaterial = new THREE.MeshStandardMaterial({
+        color: 0x76975b,
+        roughness: 0.84,
+        side: THREE.DoubleSide
+      });
+      const leafLightMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9aaf68,
+        roughness: 0.82,
+        side: THREE.DoubleSide
+      });
+      const leafVeinMaterial = new THREE.MeshStandardMaterial({
+        color: 0x526d42,
+        roughness: 0.9
+      });
+      const flowerMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd99bb0,
+        roughness: 0.82,
+        side: THREE.DoubleSide
+      });
+      const woodMaterial = new THREE.MeshStandardMaterial({
+        color: 0x765b3e,
+        roughness: 0.84
+      });
+      const darkWoodMaterial = new THREE.MeshStandardMaterial({
+        color: 0x59452f,
+        roughness: 0.82
+      });
+      lanternGlassMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffe6b5,
+        emissive: 0xffad45,
+        emissiveIntensity: 0.04,
+        roughness: 0.42,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      lanternBulbMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffefbf,
+        emissive: 0xffb847,
+        emissiveIntensity: 0.12,
+        roughness: 0.36
+      });
+
+      const geometry = {
+        bamboo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.02, 0),
+          new THREE.Vector3(0.015, 0.50, 0),
+          new THREE.Vector3(-0.012, 1.10, 0.008),
+          new THREE.Vector3(-0.025, 1.72, 0.012),
+          new THREE.Vector3(-0.005, 2.30, 0.018),
+          new THREE.Vector3(0.035, 2.68, 0.024),
+          new THREE.Vector3(0.18, 2.96, 0.028),
+          new THREE.Vector3(0.48, 3.06, 0.030),
+          new THREE.Vector3(0.76, 3.00, 0.028),
+          new THREE.Vector3(0.96, 2.82, 0.024)
+        ], false, "centripetal", 0.35), 64, 0.105, 10, false),
+        bambooNode: new THREE.TorusGeometry(0.108, 0.014, 8, 18),
+        bambooHighlight: new THREE.TorusGeometry(0.108, 0.004, 6, 18),
+        base: new THREE.SphereGeometry(0.12, 14, 10),
+        leaf: new THREE.ExtrudeGeometry((() => {
+          const shape = new THREE.Shape();
+          shape.moveTo(0, 0);
+          shape.quadraticCurveTo(0.09, 0.075, 0.19, 0.055);
+          shape.quadraticCurveTo(0.26, 0.025, 0.29, 0);
+          shape.quadraticCurveTo(0.19, -0.06, 0.09, -0.055);
+          shape.quadraticCurveTo(0.035, -0.03, 0, 0);
+          return shape;
+        })(), {
+          depth: 0.012,
+          bevelEnabled: true,
+          bevelSegments: 2,
+          bevelSize: 0.006,
+          bevelThickness: 0.005,
+          curveSegments: 8
+        }),
+        lanternGlass: new THREE.CylinderGeometry(0.18, 0.18, 0.40, 6, 1, true),
+        lanternRail: new THREE.CylinderGeometry(0.22, 0.22, 0.045, 6),
+        lanternPost: new THREE.CylinderGeometry(0.014, 0.014, 0.42, 6),
+        lanternRoof: new THREE.ConeGeometry(0.29, 0.19, 6),
+        lanternFinial: new THREE.ConeGeometry(0.055, 0.12, 6),
+        lanternBulb: new THREE.SphereGeometry(0.078, 14, 10),
+        lanternHook: new THREE.TorusGeometry(0.045, 0.010, 7, 16),
+        flowerPetal: new THREE.SphereGeometry(0.045, 12, 8),
+        flowerCenter: new THREE.SphereGeometry(0.023, 10, 8)
+      };
+
+      const addPart = (group, partGeometry, material, name, x, y, z, castShadow = true) => {
+        const mesh = new THREE.Mesh(partGeometry, material);
+        mesh.name = `${group.name}-${name}`;
+        mesh.position.set(x, y, z);
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = castShadow;
+        group.add(mesh);
+        return mesh;
+      };
+      const addTube = (group, points, radius, material, name, tubularSegments = 24) => {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const mesh = addPart(
+          group,
+          new THREE.TubeGeometry(curve, tubularSegments, radius, 6, false),
+          material,
+          name,
+          0, 0, 0
+        );
+        return mesh;
+      };
+      const createLeaf = (group, position, angle, scale, material, name) => {
+        const leafGroup = new THREE.Group();
+        leafGroup.name = name;
+        leafGroup.position.copy(position);
+        leafGroup.rotation.set(0, -angle, (Math.random() - 0.5) * 0.48);
+        leafGroup.scale.setScalar(scale);
+        group.add(leafGroup);
+        const leaf = addPart(leafGroup, geometry.leaf, material, "leaf-blade", 0, 0, 0);
+        leaf.castShadow = false;
+        addTube(leafGroup, [
+          new THREE.Vector3(0.015, 0, 0.014),
+          new THREE.Vector3(0.14, 0, 0.014),
+          new THREE.Vector3(0.27, 0, 0.014)
+        ], 0.0035, leafVeinMaterial, "leaf-vein", 8).castShadow = false;
+        return leafGroup;
+      };
+      const addSmallBloom = (group, x, y, z, scale, name) => {
+        const bloom = new THREE.Group();
+        bloom.name = name;
+        bloom.position.set(x, y, z);
+        group.add(bloom);
+        for (let petalIndex = 0; petalIndex < 5; petalIndex++) {
+          const angle = (petalIndex / 5) * Math.PI * 2;
+          const petal = addPart(
+            bloom,
+            geometry.flowerPetal,
+            flowerMaterial,
+            `petal-${petalIndex + 1}`,
+            Math.cos(angle) * 0.043 * scale,
+            Math.sin(angle) * 0.043 * scale,
+            0,
+            false
+          );
+          petal.scale.set(0.72, 1.05, 0.44);
+        }
+        addPart(bloom, geometry.flowerCenter, bambooLightMaterial, "flower-center", 0, 0, 0.018, false);
+      };
+
+      placements.forEach(({ id, pathT, side: sideSign }) => {
+        const existing = root.getObjectByName(id);
+        if (existing) {
+          lanternLights.push(existing);
+          return;
+        }
+
+        const pathPoint = gardenPathCurve.getPointAt(pathT);
+        const tangent = gardenPathCurve.getTangentAt(pathT).normalize();
+        const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        const position = pathPoint.addScaledVector(side, sideOffset * sideSign);
+        const lantern = new THREE.Group();
+        lantern.name = id;
+        lantern.userData.id = id;
+        const bambooCurve = geometry.bamboo.parameters.path;
+        const towardPath = side.clone().multiplyScalar(-sideSign);
+        lantern.rotation.y = Math.atan2(-towardPath.z, towardPath.x);
+        addPart(lantern, geometry.bamboo, bambooMaterial, "continuous-curved-bamboo-stalk", 0, 0, 0);
+        const base = addPart(lantern, geometry.base, bambooLightMaterial, "ground-touching-bamboo-base", 0, 0.09, 0);
+        base.scale.set(0.92, 0.56, 0.92);
+
+        const pointAtHeight = (height) => {
+          let closest = bambooCurve.getPoint(0);
+          let distance = Infinity;
+          for (let sample = 0; sample <= 120; sample++) {
+            const point = bambooCurve.getPoint(sample / 120);
+            const delta = Math.abs(point.y - height);
+            if (delta < distance) {
+              distance = delta;
+              closest = point;
+            }
+          }
+          return closest;
+        };
+        [0.38, 0.78, 1.18, 1.59, 2.00, 2.38, 2.68].forEach((height, index) => {
+          const point = pointAtHeight(height);
+          const direction = bambooCurve.getTangentAt(height / 3.1).normalize();
+          const node = addPart(
+            lantern,
+            geometry.bambooNode,
+            bambooNodeMaterial,
+            `bamboo-node-${index + 1}`,
+            point.x, point.y, point.z,
+            false
+          );
+          node.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
+          const highlight = addPart(
+            lantern,
+            geometry.bambooHighlight,
+            bambooLightMaterial,
+            `bamboo-node-highlight-${index + 1}`,
+            point.x, point.y + 0.018, point.z,
+            false
+          );
+          highlight.quaternion.copy(node.quaternion);
+        });
+
+        const vinePoints = [];
+        for (let index = 0; index <= 100; index++) {
+          const t = index / 100;
+          const y = 0.16 + t * 2.38;
+          const center = pointAtHeight(y);
+          const angle = t * Math.PI * 2 * 4.5 + 0.7;
+          vinePoints.push(new THREE.Vector3(
+            center.x + Math.cos(angle) * 0.126,
+            center.y,
+            center.z + Math.sin(angle) * 0.126
+          ));
+        }
+        addTube(lantern, vinePoints, 0.017, vineMaterial, "spiraling-climbing-vine", 120);
+        for (let index = 0; index < 12; index++) {
+          const t = 0.07 + index * 0.075;
+          const y = 0.16 + t * 2.38;
+          const center = pointAtHeight(y);
+          const angle = t * Math.PI * 2 * 4.5 + 0.7;
+          const leafPosition = new THREE.Vector3(
+            center.x + Math.cos(angle) * 0.13,
+            center.y,
+            center.z + Math.sin(angle) * 0.13
+          );
+          createLeaf(
+            lantern,
+            leafPosition,
+            angle + (index % 2 ? Math.PI : 0),
+            0.95 + (index % 3) * 0.12,
+            index % 3 ? leafMaterial : leafLightMaterial,
+            `climbing-vine-leaf-${index + 1}`
+          );
+        }
+
+        const branchPoints = [];
+        for (let index = 0; index <= 32; index++) {
+          const t = 0.68 + index / 32 * 0.27;
+          const center = bambooCurve.getPoint(t);
+          branchPoints.push(new THREE.Vector3(center.x, center.y, center.z + 0.112));
+        }
+        addTube(lantern, branchPoints, 0.014, vineMaterial, "vine-along-curved-bamboo-tip", 40);
+        [0.72, 0.80, 0.88, 0.95].forEach((t, index) => {
+          const center = bambooCurve.getPoint(t);
+          createLeaf(
+            lantern,
+            new THREE.Vector3(center.x, center.y + (index % 2 ? 0.02 : -0.03), center.z + 0.12),
+            index % 2 ? -0.85 : 0.82,
+            0.88 + (index % 2) * 0.13,
+            index % 2 ? leafLightMaterial : leafMaterial,
+            `curved-tip-leaf-${index + 1}`
+          );
+        });
+        addSmallBloom(lantern, -0.09, 1.12, 0.13, 0.88, "small-vine-blossom-lower");
+        addSmallBloom(lantern, 0.07, 2.02, 0.14, 0.78, "small-vine-blossom-upper");
+
+        const lanternX = 0.88;
+        const lanternBaseY = 1.82;
+        const hangerPoints = [
+          new THREE.Vector3(0.88, 2.91, 0.025),
+          new THREE.Vector3(0.90, 2.78, 0.025),
+          new THREE.Vector3(0.89, 2.67, 0.025),
+          new THREE.Vector3(lanternX, lanternBaseY + 0.84, 0.025)
+        ];
+        addTube(lantern, hangerPoints, 0.012, vineMaterial, "hanging-lantern-cord", 20);
+        const lanternGroup = new THREE.Group();
+        lanternGroup.name = `${id}-hanging-bamboo-lantern`;
+        lanternGroup.position.set(lanternX, lanternBaseY, 0.025);
+        lantern.add(lanternGroup);
+
+        addPart(lanternGroup, geometry.lanternRail, woodMaterial, "lower-wooden-rail", 0, 0.17, 0);
+        addPart(lanternGroup, geometry.lanternGlass, lanternGlassMaterial, "warm-frosted-glass", 0, 0.39, 0, false);
+        addPart(lanternGroup, geometry.lanternRail, woodMaterial, "upper-wooden-rail", 0, 0.60, 0);
+        for (let index = 0; index < 6; index++) {
+          const angle = (index / 6) * Math.PI * 2;
+          addPart(
+            lanternGroup,
+            geometry.lanternPost,
+            darkWoodMaterial,
+            `wooden-lantern-frame-${index + 1}`,
+            Math.cos(angle) * 0.18,
+            0.39,
+            Math.sin(angle) * 0.18
+          );
+        }
+        addPart(lanternGroup, geometry.lanternRoof, woodMaterial, "tapered-lantern-roof", 0, 0.70, 0);
+        addPart(lanternGroup, geometry.lanternFinial, darkWoodMaterial, "roof-finial", 0, 0.85, 0);
+        const hangingRing = addPart(
+          lanternGroup,
+          geometry.lanternHook,
+          darkWoodMaterial,
+          "top-hanging-ring",
+          0, 0.91, 0,
+          false
+        );
+        hangingRing.rotation.x = Math.PI / 2;
+        addPart(
+          lanternGroup,
+          geometry.lanternFinial,
+          darkWoodMaterial,
+          "bottom-finial",
+          0, 0.015, 0,
+          false
+        ).rotation.x = Math.PI;
+        addPart(lanternGroup, geometry.lanternBulb, lanternBulbMaterial, "warm-light-source", 0, 0.39, 0, false);
+
+        const light = new THREE.PointLight(0xffc66d, 0, 7.8, 2);
+        light.name = `${id}-point-light`;
+        light.position.set(lanternX, lanternBaseY + 0.35, 0.025);
+        lantern.add(light);
+        lantern.userData.light = light;
+
+        lantern.position.set(position.x, gardenGroundHeight, position.z);
+        root.add(lantern);
+        lanternLights.push(lantern);
+      });
+    }
+
+    function buildRabbitMascot() {
+      if (root.getObjectByName("rabbit-mascot")) return;
+
+      rabbitMascot = new THREE.Group();
+      rabbitMascot.name = "rabbit-mascot";
+      rabbitMascot.position.set(-2.2, gardenGroundHeight, 0.1);
+      rabbitMascot.scale.set(2, 2, 2);
+      rabbitMascot.userData.role = "garden-mascot";
+
+      rabbitModel = new THREE.Group();
+      rabbitModel.scale.set(0.79, 0.67, 0.79);
+      rabbitMascot.add(rabbitModel);
+
+      const furMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf7f2e9,
+        roughness: 0.84
+      });
+      const warmFurMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe9ddd0,
+        roughness: 0.88
+      });
+      const innerEarMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd998a4,
+        roughness: 0.78
+      });
+      const blushMaterial = new THREE.MeshStandardMaterial({
+        color: 0xefb8c2,
+        roughness: 0.9,
+        transparent: true,
+        opacity: 0.42
+      });
+      const eyeSocketMaterial = new THREE.MeshStandardMaterial({
+        color: 0x977773,
+        roughness: 0.72
+      });
+      const irisMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd77991,
+        roughness: 0.24
+      });
+      const pupilMaterial = new THREE.MeshStandardMaterial({
+        color: 0x35252a,
+        roughness: 0.14
+      });
+      const highlightMaterial = new THREE.MeshBasicMaterial({ color: 0xfffcf4 });
+      const blouseMaterial = new THREE.MeshStandardMaterial({
+        color: 0x98745f,
+        roughness: 0.86
+      });
+      const skirtMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe8d8c5,
+        roughness: 0.9,
+        side: THREE.DoubleSide
+      });
+      const underskirtMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf8f0e6,
+        roughness: 0.92,
+        side: THREE.DoubleSide
+      });
+      const apronMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd0baa2,
+        roughness: 0.9
+      });
+      const trimMaterial = new THREE.MeshStandardMaterial({
+        color: 0x8d6650,
+        roughness: 0.82,
+        metalness: 0.04
+      });
+      const ribbonMaterial = new THREE.MeshStandardMaterial({
+        color: 0xa95d70,
+        roughness: 0.7
+      });
+      const dressRibbonMaterial = new THREE.MeshStandardMaterial({
+        color: 0x916d54,
+        roughness: 0.82
+      });
+      const hatMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd4b68f,
+        roughness: 0.9
+      });
+      const leafMaterial = new THREE.MeshStandardMaterial({
+        color: 0x718a68,
+        roughness: 0.86
+      });
+      const canMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9eae87,
+        roughness: 0.76,
+        metalness: 0.08
+      });
+      const canRimMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe2c9a0,
+        roughness: 0.7,
+        metalness: 0.12
+      });
+      const waterDropMaterial = new THREE.PointsMaterial({
+        color: 0xa9dce0,
+        size: 0.04,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+
+      const addMesh = (parent, geometry, material, name, x, y, z, castShadow = true) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.name = name;
+        mesh.position.set(x, y, z);
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = castShadow;
+        parent.add(mesh);
+        return mesh;
+      };
+      const addTube = (parent, points, radius, material, name) => {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const mesh = addMesh(
+          parent,
+          new THREE.TubeGeometry(curve, 14, radius, 6, false),
+          material,
+          name,
+          0, 0, 0
+        );
+        return mesh;
+      };
+      const makeEarShape = (height, halfWidth, inset = 0) => {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, inset);
+        shape.bezierCurveTo(-halfWidth * 0.75, height * 0.20, -halfWidth * 0.82, height * 0.78, 0, height);
+        shape.bezierCurveTo(halfWidth * 0.82, height * 0.78, halfWidth * 0.75, height * 0.20, 0, inset);
+        return shape;
+      };
+      const makeSkirtGeometry = (topY, bottomY, topRadius, bottomRadius, depthScale, cutHem = false) => {
+        const radialSegments = 48;
+        const verticalSegments = 16;
+        const positions = [];
+        const indices = [];
+        for (let row = 0; row <= verticalSegments; row++) {
+          const t = row / verticalSegments;
+          const eased = t * t * (3 - 2 * t);
+          const radius = THREE.MathUtils.lerp(topRadius, bottomRadius, eased);
+          for (let column = 0; column <= radialSegments; column++) {
+            const angle = (column / radialSegments) * Math.PI * 2;
+            const hem = cutHem ? 0 : Math.pow(t, 5) * (
+              Math.sin(angle * 10 + 0.35) * 0.010 + Math.sin(angle * 4 - 0.6) * 0.004
+            );
+            const drape = cutHem ? 0 : Math.pow(t, 4) * Math.sin(angle * 8 - 0.4) * 0.014;
+            const pleat = cutHem ? Math.pow(t, 1.25) * Math.cos(angle * 12 + 0.25) * 0.012 : 0;
+            const gatheredRadius = radius + drape + pleat;
+            positions.push(
+              Math.cos(angle) * gatheredRadius,
+              THREE.MathUtils.lerp(topY, bottomY, t) + hem,
+              Math.sin(angle) * gatheredRadius * depthScale
+            );
+            if (row < verticalSegments && column < radialSegments) {
+              const a = row * (radialSegments + 1) + column;
+              const b = a + 1;
+              const c = a + radialSegments + 1;
+              const d = c + 1;
+              indices.push(a, b, c, b, d, c);
+            }
+          }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        return geometry;
+      };
+      const makeWaistbandGeometry = (radius, depthScale) => {
+        const segments = 64;
+        const positions = [];
+        const indices = [];
+        for (let row = 0; row <= 1; row++) {
+          const y = row === 0 ? 0.618 : 0.585;
+          for (let column = 0; column <= segments; column++) {
+            const angle = (column / segments) * Math.PI * 2;
+            const fittedRadius = radius + 0.004;
+            positions.push(
+              Math.cos(angle) * fittedRadius,
+              y,
+              Math.sin(angle) * fittedRadius * depthScale
+            );
+            if (row === 0 && column < segments) {
+              const a = column;
+              const b = column + 1;
+              const c = segments + 1 + column;
+              const d = c + 1;
+              indices.push(a, b, c, b, d, c);
+            }
+          }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        return geometry;
+      };
+
+      rabbitTorso = new THREE.Group();
+      rabbitTorso.name = "rabbit-torso";
+      rabbitTorso.position.y = 0.26;
+      rabbitTorso.scale.setScalar(0.67);
+      rabbitModel.add(rabbitTorso);
+
+      const torsoGeometry = new THREE.LatheGeometry([
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.14, 0.035),
+        new THREE.Vector2(0.25, 0.17),
+        new THREE.Vector2(0.30, 0.36),
+        new THREE.Vector2(0.28, 0.55),
+        new THREE.Vector2(0.22, 0.70),
+        new THREE.Vector2(0.14, 0.80),
+        new THREE.Vector2(0.08, 0.86),
+        new THREE.Vector2(0, 0.93)
+      ], 32);
+      addMesh(rabbitTorso, torsoGeometry, furMaterial, "soft-pear-shaped-torso", 0, 0, 0);
+
+      const blouseGeometry = new THREE.LatheGeometry([
+        new THREE.Vector2(0, 0.51),
+        new THREE.Vector2(0.13, 0.52),
+        new THREE.Vector2(0.19, 0.59),
+        new THREE.Vector2(0.21, 0.73),
+        new THREE.Vector2(0.19, 0.86),
+        new THREE.Vector2(0.13, 0.92),
+        new THREE.Vector2(0, 0.93)
+      ], 32);
+      addMesh(rabbitTorso, blouseGeometry, blouseMaterial, "short-pastel-brown-bodice", 0, 0, 0);
+
+      rabbitSkirt = new THREE.Group();
+      rabbitSkirt.name = "layered-cottagecore-skirt";
+      rabbitModel.add(rabbitSkirt);
+      addMesh(
+        rabbitSkirt,
+        makeSkirtGeometry(0.62, 0.20, 0.21, 0.48, 0.76, true),
+        underskirtMaterial,
+        "soft-ivory-underskirt",
+        0, 0, 0
+      );
+      addMesh(
+        rabbitSkirt,
+        makeSkirtGeometry(0.61, 0.24, 0.22, 0.46, 0.76, true),
+        skirtMaterial,
+        "compact-gathered-beige-skirt",
+        0, 0, 0
+      );
+
+      const belt = new THREE.Mesh(makeWaistbandGeometry(0.22, 0.76), dressRibbonMaterial);
+      belt.name = "snug-skirt-waistband";
+      rabbitSkirt.add(belt);
+
+      const hem = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.012, 6, 48), apronMaterial);
+      hem.name = "delicate-skirt-hem";
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 0.24;
+      hem.scale.z = 0.78;
+      rabbitSkirt.add(hem);
+      const lacePearlGeometry = new THREE.SphereGeometry(0.015, 8, 6);
+      for (let i = 0; i < 36; i++) {
+        const angle = (i / 36) * Math.PI * 2;
+        const pearl = addMesh(
+          rabbitSkirt,
+          lacePearlGeometry,
+          apronMaterial,
+          `scalloped-hem-detail-${i + 1}`,
+          Math.cos(angle) * 0.46,
+          0.24,
+          Math.sin(angle) * 0.46 * 0.76,
+          false
+        );
+        pearl.scale.set(0.75, 1, 1.15);
+      }
+
+      const waistBow = new THREE.Group();
+      waistBow.name = "small-waist-ribbon";
+      waistBow.position.set(0, 0.52, 0.31);
+      rabbitTorso.add(waistBow);
+      [-1, 1].forEach(side => {
+        const loop = addMesh(
+          waistBow,
+          new THREE.SphereGeometry(0.062, 14, 10),
+          dressRibbonMaterial,
+          `waist-bow-loop-${side}`,
+          side * 0.055, 0, 0
+        );
+        loop.scale.set(1.35, 0.72, 0.42);
+        loop.rotation.z = side * -0.22;
+      });
+      addMesh(waistBow, new THREE.SphereGeometry(0.038, 12, 8), dressRibbonMaterial, "waist-bow-knot", 0, 0, 0.02);
+
+      const apronShape = new THREE.Shape();
+      apronShape.moveTo(-0.14, 0.25);
+      apronShape.quadraticCurveTo(-0.17, 0.19, -0.17, 0.035);
+      apronShape.quadraticCurveTo(0, -0.015, 0.17, 0.035);
+      apronShape.quadraticCurveTo(0.17, 0.19, 0.14, 0.25);
+      apronShape.quadraticCurveTo(0, 0.29, -0.14, 0.25);
+      const apronGeometry = new THREE.ExtrudeGeometry(apronShape, {
+        depth: 0.025,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: 0.012,
+        bevelThickness: 0.012,
+        curveSegments: 10
+      });
+      const apron = addMesh(rabbitTorso, apronGeometry, apronMaterial, "short-garden-apron-bib", 0, 0.30, 0.25);
+      apron.castShadow = false;
+
+      const apronPocketShape = new THREE.Shape();
+      apronPocketShape.moveTo(-0.075, 0.07);
+      apronPocketShape.quadraticCurveTo(-0.08, 0.015, -0.06, 0);
+      apronPocketShape.quadraticCurveTo(0, -0.025, 0.06, 0);
+      apronPocketShape.quadraticCurveTo(0.08, 0.02, 0.075, 0.07);
+      apronPocketShape.quadraticCurveTo(0, 0.10, -0.075, 0.07);
+      const pocket = addMesh(
+        rabbitTorso,
+        new THREE.ExtrudeGeometry(apronPocketShape, {
+          depth: 0.012,
+          bevelEnabled: true,
+          bevelSegments: 2,
+          bevelSize: 0.006,
+          bevelThickness: 0.006,
+          curveSegments: 8
+        }),
+        apronMaterial,
+        "apron-pocket",
+        0.07, 0.38, 0.29
+      );
+      pocket.castShadow = false;
+
+      const embroideryPetalGeometry = new THREE.SphereGeometry(0.025, 10, 8);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const petal = addMesh(
+          rabbitTorso,
+          embroideryPetalGeometry,
+          ribbonMaterial,
+          `apron-embroidered-petal-${i + 1}`,
+          0.07 + Math.cos(angle) * 0.035,
+          0.42 + Math.sin(angle) * 0.035,
+          0.315,
+          false
+        );
+        petal.scale.set(0.75, 1.2, 0.4);
+      }
+      addMesh(rabbitTorso, new THREE.SphereGeometry(0.018, 8, 6), canRimMaterial, "apron-flower-center", 0.07, 0.42, 0.326, false);
+
+      const collarLobeGeometry = new THREE.SphereGeometry(0.105, 16, 12);
+      [-1, 1].forEach(side => {
+        const collar = addMesh(
+          rabbitTorso,
+          collarLobeGeometry,
+          apronMaterial,
+          `peter-pan-collar-${side}`,
+          side * 0.09,
+          0.91,
+          0.21,
+          false
+        );
+        collar.scale.set(1.08, 0.36, 0.46);
+        collar.rotation.z = side * -0.18;
+        const strap = addTube(rabbitTorso, [
+          new THREE.Vector3(side * 0.17, 0.90, 0.16),
+          new THREE.Vector3(side * 0.15, 0.78, 0.23),
+          new THREE.Vector3(side * 0.12, 0.65, 0.28)
+        ], 0.018, trimMaterial, `apron-strap-${side}`);
+        strap.castShadow = false;
+      });
+
+      rabbitHead = new THREE.Group();
+      rabbitHead.name = "rabbit-head-pivot";
+      rabbitHead.position.set(0, 1.25, 0);
+      rabbitHead.scale.setScalar(1.5);
+      rabbitTorso.add(rabbitHead);
+
+      const headGeometry = new THREE.SphereGeometry(0.34, 32, 24);
+      const headPositions = headGeometry.attributes.position;
+      for (let i = 0; i < headPositions.count; i++) {
+        const y = headPositions.getY(i);
+        const normalizedY = y / 0.34;
+        const cheekFullness = Math.exp(-Math.pow((y + 0.10) / 0.17, 2));
+        const crownTaper = THREE.MathUtils.smoothstep(normalizedY, -0.35, 0.85);
+        const widthScale = 1.16 - crownTaper * 0.30 + cheekFullness * 0.07;
+        headPositions.setX(i, headPositions.getX(i) * widthScale);
+        headPositions.setY(i, y * 0.96);
+        headPositions.setZ(i, headPositions.getZ(i) * (1 + cheekFullness * 0.08));
+      }
+      headPositions.needsUpdate = true;
+      headGeometry.computeVertexNormals();
+      addMesh(rabbitHead, headGeometry, furMaterial, "soft-shaped-rabbit-head", 0, 0, 0);
+      const muzzleGeometry = new THREE.SphereGeometry(0.09, 18, 12);
+      [-1, 1].forEach(side => {
+        const cheek = addMesh(
+          rabbitHead,
+          muzzleGeometry,
+          furMaterial,
+          `muzzle-cheek-${side}`,
+          side * 0.075,
+          -0.095,
+          0.245
+        );
+        cheek.scale.set(1.05, 0.70, 0.70);
+        const blush = addMesh(
+          rabbitHead,
+          new THREE.SphereGeometry(0.072, 16, 12),
+          blushMaterial,
+          `soft-blush-${side}`,
+          side * 0.205,
+          -0.045,
+          0.308,
+          false
+        );
+        blush.scale.set(1.65, 0.82, 0.18);
+      });
+
+      const noseMaterial = new THREE.MeshBasicMaterial({ color: 0xe87591 });
+      const nose = addMesh(
+        rabbitHead,
+        new THREE.SphereGeometry(0.044, 18, 12),
+        noseMaterial,
+        "pink-nose",
+        0,
+        -0.052,
+        0.35,
+        false
+      );
+      nose.scale.set(0.96, 0.78, 0.72);
+      addMesh(
+        rabbitHead,
+        new THREE.SphereGeometry(0.008, 10, 8),
+        highlightMaterial,
+        "nose-catchlight",
+        -0.012,
+        -0.043,
+        0.379,
+        false
+      );
+      const mouthMaterial = new THREE.MeshBasicMaterial({
+        color: 0x542a35,
+        side: THREE.DoubleSide
+      });
+      const philtrum = addTube(rabbitHead, [
+        new THREE.Vector3(0, -0.079, 0.353),
+        new THREE.Vector3(0, -0.112, 0.347),
+        new THREE.Vector3(0, -0.145, 0.338)
+      ], 0.0065, mouthMaterial, "nose-to-mouth-philtrum");
+      philtrum.castShadow = false;
+      [-1, 1].forEach(side => {
+        const smileCorner = addTube(rabbitHead, [
+          new THREE.Vector3(0, -0.145, 0.338),
+          new THREE.Vector3(side * 0.035, -0.168, 0.318),
+          new THREE.Vector3(side * 0.075, -0.170, 0.311),
+          new THREE.Vector3(side * 0.098, -0.135, 0.324)
+        ], 0.0065, mouthMaterial, `soft-rabbit-smile-${side}`);
+        smileCorner.castShadow = false;
+      });
+
+      rabbitEyes = [];
+      [-1, 1].forEach(side => {
+        const eyeGroup = new THREE.Group();
+        eyeGroup.name = `expressive-eye-${side}`;
+        eyeGroup.position.set(side * 0.125, 0.055, 0.274);
+        rabbitHead.add(eyeGroup);
+        const socket = addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.088, 24, 18),
+          eyeSocketMaterial,
+          "soft-eye-socket",
+          0, 0, 0,
+          false
+        );
+        socket.scale.set(0.76, 0.94, 0.43);
+        const sclera = addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.073, 24, 18),
+          highlightMaterial,
+          "eye-sclera",
+          0, 0, 0.018,
+          false
+        );
+        sclera.scale.set(0.84, 1.04, 0.48);
+        const iris = addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.053, 20, 16),
+          irisMaterial,
+          "rose-iris",
+          0, 0, 0.046,
+          false
+        );
+        iris.scale.set(0.88, 1.05, 0.64);
+        const pupil = addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.031, 16, 12),
+          pupilMaterial,
+          "deep-pupil",
+          0, 0, 0.073,
+          false
+        );
+        pupil.scale.set(0.82, 1.08, 0.62);
+        addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.015, 12, 10),
+          highlightMaterial,
+          "eye-catchlight",
+          -0.016, 0.024, 0.098,
+          false
+        );
+        addMesh(
+          eyeGroup,
+          new THREE.SphereGeometry(0.007, 10, 8),
+          highlightMaterial,
+          "secondary-eye-catchlight",
+          0.014, -0.012, 0.098,
+          false
+        );
+        rabbitEyes.push(eyeGroup);
+
+        addTube(rabbitHead, [
+          new THREE.Vector3(side * 0.17, -0.075, 0.235),
+          new THREE.Vector3(side * 0.29, -0.04, 0.225),
+          new THREE.Vector3(side * 0.35, 0.015, 0.205)
+        ], 0.0045, warmFurMaterial, `whisker-upper-${side}`);
+        addTube(rabbitHead, [
+          new THREE.Vector3(side * 0.17, -0.105, 0.235),
+          new THREE.Vector3(side * 0.29, -0.12, 0.225),
+          new THREE.Vector3(side * 0.34, -0.16, 0.205)
+        ], 0.0045, warmFurMaterial, `whisker-lower-${side}`);
+      });
+
+      const earOuterGeometry = new THREE.ExtrudeGeometry(makeEarShape(0.80, 0.15), {
+        depth: 0.055,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        bevelSize: 0.014,
+        bevelThickness: 0.018,
+        curveSegments: 16
+      });
+      const earInnerGeometry = new THREE.ExtrudeGeometry(makeEarShape(0.62, 0.085, 0.09), {
+        depth: 0.012,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: 0.009,
+        bevelThickness: 0.008,
+        curveSegments: 14
+      });
+      rabbitLeftEar = new THREE.Group();
+      rabbitRightEar = new THREE.Group();
+      [-1, 1].forEach((side, index) => {
+        const earGroup = index === 0 ? rabbitLeftEar : rabbitRightEar;
+        earGroup.name = side < 0 ? "left-soft-ear" : "right-soft-ear";
+        earGroup.position.set(side * 0.205, 0.25, -0.12);
+        earGroup.rotation.z = side * 0.10;
+        earGroup.userData.restRotation = earGroup.rotation.z;
+        rabbitHead.add(earGroup);
+        addMesh(earGroup, earOuterGeometry, furMaterial, "rounded-outer-ear", 0, 0, 0);
+        const inner = addMesh(earGroup, earInnerGeometry, innerEarMaterial, "pink-inner-ear", 0, 0, 0.052, false);
+        inner.scale.set(0.82, 0.94, 1);
+      });
+
+      rabbitBow = new THREE.Group();
+      rabbitBow.name = "ribbon-between-ears";
+      rabbitBow.position.set(0, 0.31, 0.43);
+      rabbitHead.add(rabbitBow);
+      const bowShape = new THREE.Shape();
+      bowShape.moveTo(0, 0);
+      bowShape.bezierCurveTo(-0.09, 0.12, -0.23, 0.12, -0.22, 0.025);
+      bowShape.bezierCurveTo(-0.20, -0.06, -0.08, -0.07, 0, 0);
+      const bowWingGeometry = new THREE.ExtrudeGeometry(bowShape, {
+        depth: 0.025,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: 0.012,
+        bevelThickness: 0.01,
+        curveSegments: 12
+      });
+      const leftBowWing = addMesh(rabbitBow, bowWingGeometry, ribbonMaterial, "left-bow-loop", -0.045, 0, 0);
+      leftBowWing.scale.x = -1;
+      addMesh(rabbitBow, bowWingGeometry, ribbonMaterial, "right-bow-loop", 0.045, 0, 0);
+      addMesh(rabbitBow, new THREE.SphereGeometry(0.045, 12, 10), trimMaterial, "bow-knot", 0, 0, 0.035);
+      addMesh(rabbitBow, new THREE.ConeGeometry(0.035, 0.13, 6), ribbonMaterial, "left-ribbon-tail", -0.035, -0.10, 0, false).rotation.z = 0.18;
+      addMesh(rabbitBow, new THREE.ConeGeometry(0.035, 0.13, 6), ribbonMaterial, "right-ribbon-tail", 0.035, -0.10, 0, false).rotation.z = -0.18;
+
+      const hat = new THREE.Group();
+      hat.name = "wide-brim-gardener-hat";
+      hat.position.set(0, 0.18, -0.035);
+      rabbitHead.add(hat);
+      const hatProfile = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.22, 0),
+        new THREE.Vector2(0.31, 0.025),
+        new THREE.Vector2(0.45, 0.045),
+        new THREE.Vector2(0.48, 0.075),
+        new THREE.Vector2(0.46, 0.105),
+        new THREE.Vector2(0.30, 0.115),
+        new THREE.Vector2(0.225, 0.14),
+        new THREE.Vector2(0.215, 0.39),
+        new THREE.Vector2(0.18, 0.44),
+        new THREE.Vector2(0, 0.44)
+      ];
+      addMesh(hat, new THREE.LatheGeometry(hatProfile, 32), hatMaterial, "curved-woven-hat", 0, 0, 0);
+      const hatBrimEdge = new THREE.Mesh(new THREE.TorusGeometry(0.465, 0.012, 6, 40), trimMaterial);
+      hatBrimEdge.name = "hat-brim-stitch";
+      hatBrimEdge.rotation.x = Math.PI / 2;
+      hatBrimEdge.position.y = 0.075;
+      hat.add(hatBrimEdge);
+      const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 7, 28), ribbonMaterial);
+      hatBand.name = "hat-ribbon-band";
+      hatBand.rotation.x = Math.PI / 2;
+      hatBand.position.y = 0.145;
+      hat.add(hatBand);
+      const hatFlower = new THREE.Group();
+      hatFlower.position.set(0.28, 0.18, 0.02);
+      hat.add(hatFlower);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const petal = addMesh(
+          hatFlower,
+          new THREE.SphereGeometry(0.035, 10, 8),
+          ribbonMaterial,
+          `hat-flower-petal-${i + 1}`,
+          Math.cos(angle) * 0.035,
+          Math.sin(angle) * 0.035,
+          0.015,
+          false
+        );
+        petal.scale.set(0.75, 1.25, 0.52);
+      }
+      addMesh(hatFlower, new THREE.SphereGeometry(0.02, 8, 6), canRimMaterial, "hat-flower-center", 0, 0, 0.04, false);
+
+      rabbitLeftArm = new THREE.Group();
+      rabbitRightArm = new THREE.Group();
+      [-1, 1].forEach((side, index) => {
+        const arm = index === 0 ? rabbitLeftArm : rabbitRightArm;
+        arm.name = side < 0 ? "left-arm-pivot" : "right-arm-pivot";
+        arm.position.set(side * 0.245, 0.88, 0.045);
+        rabbitTorso.add(arm);
+        const sleeve = addMesh(
+          arm,
+          new THREE.SphereGeometry(0.13, 16, 12),
+          apronMaterial,
+          "puffed-cottage-sleeve",
+          side * 0.035,
+          -0.085,
+          0.035
+        );
+        sleeve.scale.set(0.94, 1.16, 0.92);
+        addTube(arm, [
+          new THREE.Vector3(side * 0.035, -0.12, 0.04),
+          new THREE.Vector3(side * 0.065, -0.22, 0.11),
+          new THREE.Vector3(side * 0.075, -0.32, 0.16)
+        ], 0.052, furMaterial, "soft-forearm");
+        const cuff = addMesh(
+          arm,
+          new THREE.SphereGeometry(0.062, 12, 10),
+          apronMaterial,
+          "lace-cuff",
+          side * 0.075,
+          -0.31,
+          0.16,
+          false
+        );
+        cuff.scale.set(1.05, 0.72, 0.8);
+        const paw = addMesh(
+          arm,
+          new THREE.SphereGeometry(0.075, 14, 10),
+          furMaterial,
+          "small-gardening-paw",
+          side * 0.075,
+          -0.37,
+          0.19
+        );
+        paw.scale.set(0.82, 0.78, 1.06);
+      });
+
+      rabbitWateringCan = new THREE.Group();
+      rabbitWateringCan.name = "hand-held-watering-can";
+      rabbitWateringCan.position.set(0.22, -0.34, 0.20);
+      rabbitRightArm.add(rabbitWateringCan);
+      const canProfile = [
+        new THREE.Vector2(0, -0.13),
+        new THREE.Vector2(0.07, -0.13),
+        new THREE.Vector2(0.12, -0.08),
+        new THREE.Vector2(0.13, 0.035),
+        new THREE.Vector2(0.105, 0.12),
+        new THREE.Vector2(0.085, 0.14),
+        new THREE.Vector2(0, 0.14)
+      ];
+      addMesh(rabbitWateringCan, new THREE.LatheGeometry(canProfile, 18), canMaterial, "rounded-watering-can-body", 0, 0, 0);
+      const canRim = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 7, 18), canRimMaterial);
+      canRim.name = "watering-can-rim";
+      canRim.rotation.x = Math.PI / 2;
+      canRim.position.y = 0.135;
+      rabbitWateringCan.add(canRim);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.014, 7, 18, Math.PI * 1.65), canRimMaterial);
+      handle.name = "watering-can-handle";
+      handle.position.set(-0.105, 0.005, -0.005);
+      handle.rotation.z = Math.PI * 0.08;
+      rabbitWateringCan.add(handle);
+      addTube(rabbitWateringCan, [
+        new THREE.Vector3(0.095, 0.075, 0),
+        new THREE.Vector3(0.20, 0.12, 0),
+        new THREE.Vector3(0.29, 0.18, 0.01),
+        new THREE.Vector3(0.34, 0.22, 0.02)
+      ], 0.024, canMaterial, "curved-watering-spout");
+      const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.009, 6, 12), canRimMaterial);
+      nozzle.name = "watering-rosette";
+      nozzle.position.set(0.345, 0.222, 0.02);
+      nozzle.rotation.y = Math.PI / 2;
+      rabbitWateringCan.add(nozzle);
+      const canFlowerPetalGeometry = new THREE.SphereGeometry(0.018, 10, 8);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const petal = addMesh(
+          rabbitWateringCan,
+          canFlowerPetalGeometry,
+          ribbonMaterial,
+          `watering-can-flower-petal-${i + 1}`,
+          0.035 + Math.cos(angle) * 0.025,
+          0.018 + Math.sin(angle) * 0.025,
+          0.124,
+          false
+        );
+        petal.scale.set(0.8, 1.15, 0.42);
+      }
+      addMesh(
+        rabbitWateringCan,
+        new THREE.SphereGeometry(0.012, 8, 6),
+        canRimMaterial,
+        "watering-can-flower-center",
+        0.035, 0.018, 0.133,
+        false
+      );
+
+      const dropPositions = [];
+      for (let i = 0; i < 14; i++) {
+        const t = i / 13;
+        dropPositions.push(
+          0.34 + t * 0.10,
+          0.20 - t * 0.38,
+          0.025 + Math.sin(i * 1.7) * 0.025
+        );
+      }
+      const dropGeometry = new THREE.BufferGeometry();
+      dropGeometry.setAttribute("position", new THREE.Float32BufferAttribute(dropPositions, 3));
+      rabbitWaterDrops = new THREE.Points(dropGeometry, waterDropMaterial);
+      rabbitWaterDrops.name = "watering-stream";
+      rabbitWateringCan.add(rabbitWaterDrops);
+
+      rabbitLeftLeg = new THREE.Group();
+      rabbitRightLeg = new THREE.Group();
+      [-1, 1].forEach((side, index) => {
+        const leg = index === 0 ? rabbitLeftLeg : rabbitRightLeg;
+        leg.name = side < 0 ? "left-leg-pivot" : "right-leg-pivot";
+        leg.position.set(side * 0.145, 0.17, 0);
+        rabbitModel.add(leg);
+        const shin = addMesh(
+          leg,
+          new THREE.SphereGeometry(0.105, 14, 10),
+          furMaterial,
+          "soft-lower-leg",
+          0, -0.015, 0.015
+        );
+        shin.scale.set(0.82, 1.12, 0.92);
+        const foot = addMesh(
+          leg,
+          new THREE.SphereGeometry(0.13, 16, 12),
+          furMaterial,
+          "rounded-rabbit-foot",
+          0, -0.075, 0.095
+        );
+        foot.scale.set(0.92, 0.62, 1.38);
+        for (let toe = -1; toe <= 1; toe++) {
+          const toeMark = addMesh(
+            leg,
+            new THREE.SphereGeometry(0.012, 8, 6),
+            warmFurMaterial,
+            `toe-mark-${toe + 2}`,
+            toe * 0.035,
+            -0.10,
+            0.205,
+            false
+          );
+          toeMark.scale.set(1.2, 0.55, 0.42);
+        }
+      });
+
+      const tail = addMesh(
+        rabbitModel,
+        new THREE.SphereGeometry(0.13, 16, 12),
+        furMaterial,
+        "small-cottontail",
+        0, 0.43, -0.30
+      );
+      tail.scale.set(0.88, 0.92, 0.78);
+      tail.scale.multiplyScalar(0.67);
+
+      rabbitMascot.traverse(child => {
+        if (child.isMesh) {
+          child.castShadow = child.material?.transparent !== true;
+          child.receiveShadow = true;
+        }
+      });
+      root.add(rabbitMascot);
+
+      rabbitDestinationRegionIndex = 0;
+      rabbitRoute = [];
+      rabbitRouteIndex = 0;
+      rabbitTarget = null;
+      rabbitState = "observing";
+      rabbitStateTimer = 1.1;
+      rabbitWalkPhase = 0;
+      rabbitBlinkTimer = 2.4;
+      buildRabbitNavigation();
+    }
+
+    function buildGround() {
+      const groundGeometry = new THREE.CircleGeometry(11.5, 64);
+      const groundMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb5dcb8,
+        roughness: 0.92,
+        metalness: 0
+      });
+      const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.02;
+      ground.receiveShadow = true;
+      root.add(ground);
+
+      const moundGeometry = new THREE.CircleGeometry(7.2, 48);
+      const moundMaterial = new THREE.MeshStandardMaterial({
+        color: 0xa9d4b0,
+        roughness: 1
+      });
+      const mound = new THREE.Mesh(moundGeometry, moundMaterial);
+      mound.rotation.x = -Math.PI / 2;
+      mound.position.y = gardenGroundHeight;
+      mound.receiveShadow = true;
+      root.add(mound);
+
+      buildGardenLandscape();
+    }
+
+    function buildGardenLandscape() {
+      // Ba thảm nền thấp phân vùng, không che hoa và không thay đổi vị trí thực tế.
+      const zonePatches = [
+        { x: 0.0, z: 0.0, rx: 4.15, rz: 3.65, color: 0xb5d29e },
+        { x: -4.8, z: -1.3, rx: 3.30, rz: 3.55, color: 0xb7c6a5 },
+        { x: 5.8, z: -4.6, rx: 3.45, rz: 2.55, color: 0xacc7b4 }
+      ];
+      zonePatches.forEach((patch, i) => {
+        const geometry = new THREE.CircleGeometry(1, 48);
+        geometry.scale(patch.rx, patch.rz, 1);
+        const material = new THREE.MeshStandardMaterial({
+          color: patch.color,
+          roughness: 1,
+          transparent: true,
+          opacity: i === 2 ? 0.46 : 0.34
+        });
+        const zone = new THREE.Mesh(geometry, material);
+        zone.rotation.x = -Math.PI / 2;
+        zone.position.set(patch.x, 0.012 + i * 0.004, patch.z);
+        root.add(zone);
+      });
+
+      // Lối đi cong rộng, nối Lavender - Vườn trung tâm - Hồ phát sáng.
+      const pathCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-6.7, 0.055, 4.8),
+        new THREE.Vector3(-5.0, 0.055, 3.4),
+        new THREE.Vector3(-2.8, 0.055, 2.2),
+        new THREE.Vector3(-0.2, 0.055, 0.8),
+        new THREE.Vector3(2.2, 0.055, -1.3),
+        new THREE.Vector3(4.7, 0.055, -3.5),
+        new THREE.Vector3(4.25, 0.055, -3.15)
+      ]);
+      gardenPathCurve = pathCurve;
+
+      const pathWidth = gardenPathWidth;
+      const pathLength = 34;
+      const pathGeometry = new THREE.BufferGeometry();
+      const pathPositions = [];
+      const pathIndices = [];
+
+      for (let i = 0; i <= pathLength; i++) {
+        const t = i / pathLength;
+        const point = pathCurve.getPointAt(t);
+        const tangent = pathCurve.getTangentAt(t).normalize();
+        const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        const left = point.clone().add(side.clone().multiplyScalar(pathWidth * 0.5));
+        const right = point.clone().add(side.clone().multiplyScalar(-pathWidth * 0.5));
+        pathPositions.push(left.x, left.y, left.z, right.x, right.y, right.z);
+
+        if (i < pathLength) {
+          const a = i * 2;
+          pathIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+
+      pathGeometry.setAttribute("position", new THREE.Float32BufferAttribute(pathPositions, 3));
+      pathGeometry.setIndex(pathIndices);
+      pathGeometry.computeVertexNormals();
+
+      const pathMaterial = new THREE.MeshStandardMaterial({
+        color: 0xcabda2,
+        roughness: 0.92,
+        side: THREE.DoubleSide
+      });
+      const path = new THREE.Mesh(pathGeometry, pathMaterial);
+      root.add(path);
+
+      const pavingGeometry = new THREE.BoxGeometry(0.46, 0.018, 0.42);
+      const pavingMaterials = [
+        new THREE.MeshStandardMaterial({ color: 0xbeb29d, roughness: 0.94 }),
+        new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.94 }),
+        new THREE.MeshStandardMaterial({ color: 0xaaa794, roughness: 0.96 }),
+        new THREE.MeshStandardMaterial({ color: 0xd1c7b4, roughness: 0.92 })
+      ];
+
+      // Viên lát đá thưa, theo hướng tiếp tuyến để tạo đường đi mềm và dễ nhận diện.
+      for (let i = 2; i < pathLength; i += 3) {
+        const t = i / pathLength;
+        const point = pathCurve.getPointAt(t);
+        const tangent = pathCurve.getTangentAt(t).normalize();
+        const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        const lakeDx = (point.x - 6.2) / 2.58;
+        const lakeDz = (point.z + 5.2) / 1.62;
+        if (lakeDx * lakeDx + lakeDz * lakeDz < 1.12) continue;
+        const offset = ((i / 3) % 2 === 0 ? -0.26 : 0.25);
+        const paving = new THREE.Mesh(
+          pavingGeometry,
+          pavingMaterials[i % pavingMaterials.length]
+        );
+        paving.position.copy(point).add(side.multiplyScalar(offset));
+        paving.position.y = 0.072;
+        paving.rotation.y = Math.atan2(tangent.x, tangent.z);
+        paving.rotation.z = (i % 5 - 2) * 0.008;
+        paving.scale.set(0.92 + (i % 3) * 0.08, 1, 0.80 + (i % 2) * 0.10);
+        root.add(paving);
+      }
+
+      // Hồ phát sáng được đặt rìa phải, có sắc nước dịu và không tỏa ánh sáng mạnh.
+      // Mặt hồ uốn cong nhẹ thay vì hình tròn hoàn hảo.
+      const lakeShape = new THREE.Shape();
+      const lakePoints = [];
+      const lakeSegments = 64;
+      for (let i = 0; i <= lakeSegments; i++) {
+        const angle = (i / lakeSegments) * Math.PI * 2;
+        const wobble =
+          1 +
+          Math.sin(angle * 3 + 0.45) * 0.035 +
+          Math.sin(angle * 7 - 0.8) * 0.018;
+        const x = Math.cos(angle) * 2.58 * wobble;
+        const z = Math.sin(angle) * 1.62 * wobble;
+        lakePoints.push(new THREE.Vector2(x, z));
+      }
+      lakeShape.moveTo(lakePoints[0].x, lakePoints[0].y);
+      lakePoints.slice(1).forEach(point => lakeShape.lineTo(point.x, point.y));
+      lakeShape.closePath();
+      const lakeGeometry = new THREE.ShapeGeometry(lakeShape, 64);
+      const lakeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x82aaa9,
+        roughness: 0.34,
+        metalness: 0.10,
+        emissive: 0x244c5a,
+        emissiveIntensity: 0.08,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide
+      });
+      const lake = new THREE.Mesh(lakeGeometry, lakeMaterial);
+      lake.rotation.x = -Math.PI / 2;
+      lake.position.set(6.2, 0.035, -5.2);
+      root.add(lake);
+
+      // Gợn sóng đồng tâm nhẹ, giới hạn trong vùng ellipse mặt hồ.
+      const rippleGroup = new THREE.Group();
+      for (let i = 0; i < 7; i++) {
+        const radial = 0.16 + i * 0.06;
+        const ripplePoints = [];
+        for (let j = 0; j <= 28; j++) {
+          const angle = (j / 28) * Math.PI * 2;
+          const gentleWobble = 1 + Math.sin(angle * 3 + i * 0.37) * 0.025;
+          ripplePoints.push(new THREE.Vector3(
+            Math.cos(angle) * 2.58 * radial * gentleWobble,
+            0.062 + i * 0.001,
+            Math.sin(angle) * 1.62 * radial * gentleWobble
+          ));
+        }
+        const rippleGeometry = new THREE.BufferGeometry().setFromPoints(ripplePoints);
+        const ripple = new THREE.Line(
+          rippleGeometry,
+          new THREE.LineBasicMaterial({
+            color: i % 2 === 0 ? 0xc7ded8 : 0x779b9a,
+            transparent: true,
+            opacity: 0.20 - i * 0.012
+          })
+        );
+        rippleGroup.add(ripple);
+      }
+      rippleGroup.position.set(6.2, 0, -5.2);
+      root.add(rippleGroup);
+      animatedObjects.push({ object: rippleGroup, phase: 0.4, baseY: 0, particles: true });
+
+      const shoreMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9ba38c,
+        roughness: 0.96
+      });
+      const shoreRockGeometry = new THREE.DodecahedronGeometry(0.22, 0);
+      for (let i = 0; i < 22; i++) {
+        const angle = (i / 22) * Math.PI * 2 + Math.sin(i * 1.7) * 0.08;
+        const shoreRock = new THREE.Mesh(shoreRockGeometry, shoreMaterial);
+        shoreRock.position.set(
+          6.2 + Math.cos(angle) * (2.58 + (i % 4) * 0.08),
+          0.09,
+          -5.2 + Math.sin(angle) * (1.62 + (i % 3) * 0.07)
+        );
+        shoreRock.scale.set(
+          0.85 + (i % 5) * 0.16,
+          0.38 + (i % 3) * 0.10,
+          0.66 + (i % 4) * 0.12
+        );
+        shoreRock.rotation.set(0.08, i * 0.37, 0.06);
+        root.add(shoreRock);
+      }
+
+      const mossMaterial = new THREE.MeshStandardMaterial({
+        color: 0x7e9a72,
+        emissive: 0x314b32,
+        emissiveIntensity: 0.04,
+        roughness: 0.90,
+        side: THREE.DoubleSide
+      });
+      for (let i = 0; i < 36; i++) {
+        const angle = (i / 36) * Math.PI * 2 + (i % 3) * 0.12;
+        const moss = new THREE.Mesh(
+          createGrassBladeGeometry(0.16 + (i % 4) * 0.025, 0.018, (i % 5 - 2) * 0.018),
+          mossMaterial
+        );
+        moss.position.set(
+          6.2 + Math.cos(angle) * (2.72 + (i % 4) * 0.06),
+          0.04,
+          -5.2 + Math.sin(angle) * (1.72 + (i % 3) * 0.05)
+        );
+        moss.rotation.y = i * 0.51;
+        root.add(moss);
+      }
+
+      // Một số bông thủy sinh và lá súng nhỏ, đặt trong mép hồ.
+      const lilyPadGeometry = new THREE.CircleGeometry(0.13, 12);
+      lilyPadGeometry.rotateX(-Math.PI / 2);
+      const lilyPadMaterial = new THREE.MeshStandardMaterial({
+        color: 0x6f9b78,
+        roughness: 0.82,
+        side: THREE.DoubleSide
+      });
+      [
+        [5.55,-5.05],[6.18,-4.72],[6.72,-5.18],[5.92,-5.72],
+        [7.08,-5.62],[6.38,-6.05]
+      ].forEach(([x, z], i) => {
+        const pad = new THREE.Mesh(lilyPadGeometry, lilyPadMaterial);
+        pad.position.set(x, 0.075, z);
+        pad.scale.set(1.05 + (i % 3) * 0.10, 1, 0.72 + (i % 2) * 0.12);
+        pad.rotation.z = i * 0.31;
+        root.add(pad);
+
+        if (i % 3 === 0) {
+          const flower = new THREE.Mesh(
+            createCurvedPetalGeometry(0.08, 0.035, 0.01, 0.008, 4, 4),
+            getPetalMaterial("#c1b3d3")
+          );
+          flower.position.set(x, 0.14, z);
+          flower.rotation.x = -0.18;
+          root.add(flower);
+        }
+      });
+
+      // Bụi cây chia vùng Lavender ở phía trái và bổ sung chiều cao thấp.
+      const shrubGeometry = new THREE.IcosahedronGeometry(0.42, 1);
+      const shrubMaterial = new THREE.MeshStandardMaterial({
+        color: 0x79a878,
+        emissive: 0x315d3f,
+        emissiveIntensity: 0.06,
+        roughness: 0.88
+      });
+      [
+        [-7.2, -1.3], [-6.5, 0.7], [-5.8, -2.5],
+        [-4.7, 1.6], [-3.8, -5.0], [4.9, 2.8]
+      ].forEach(([x, z], i) => {
+        const shrub = new THREE.Mesh(shrubGeometry, shrubMaterial);
+        shrub.position.set(x, 0.34 + (i % 2) * 0.08, z);
+        shrub.scale.set(
+          1.15 + (i % 3) * 0.18,
+          0.76 + (i % 2) * 0.12,
+          0.92
+        );
+        root.add(shrub);
+      });
+
+      // Đá thềm phân lớp, đặt rải rác nhưng không chắn tầm nhìn của hoa.
+      const rockGeometry = new THREE.DodecahedronGeometry(0.30, 0);
+      const rockMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9aa39a,
+        roughness: 0.94
+      });
+      [
+        [-2.8, 4.8, 0.30], [-1.7, 4.9, 0.24], [-0.5, 4.7, 0.20],
+        [5.0, 0.4, 0.28], [6.0, 1.0, 0.22], [7.2, -1.0, 0.32],
+        [-7.2, 3.8, 0.26]
+      ].forEach(([x, z, size], i) => {
+        const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+        rock.position.set(x, size * 0.42, z);
+        rock.scale.set(size * 1.5, size, size);
+        rock.rotation.set(0.12 * i, i * 0.48, 0.08);
+        root.add(rock);
+      });
+
+      // Thảm sương mờ nhẹ ở rìa khu vực hồ.
+      const mistGeometry = new THREE.BufferGeometry();
+      const mistPositions = [];
+      for (let i = 0; i < 90; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 0.8 + Math.random() * 2.2;
+        mistPositions.push(
+          6.2 + Math.cos(angle) * radius,
+          0.12 + Math.random() * 0.35,
+          -5.2 + Math.sin(angle) * radius * 0.70
+        );
+      }
+      mistGeometry.setAttribute("position", new THREE.Float32BufferAttribute(mistPositions, 3));
+      const mist = new THREE.Points(
+        mistGeometry,
+        new THREE.PointsMaterial({
+          color: 0xdce8e5,
+          size: 0.08,
+          transparent: true,
+          opacity: 0.24,
+          depthWrite: false
+        })
+      );
+      root.add(mist);
+      animatedObjects.push({ object: mist, phase: 0.7, baseY: 0, particles: true });
+    }
+
+    function createCurvedPetalGeometry(length, width, bend, curl, segmentsV = 8, segmentsU = 5) {
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let vIndex = 0; vIndex <= segmentsV; vIndex++) {
+        const v = vIndex / segmentsV;
+        const halfWidth = width * Math.pow(Math.sin(Math.PI * v), 0.72) * (1 - 0.12 * v);
+        const y = length * v;
+        const z = bend * v * v + curl * Math.sin(Math.PI * v);
+        const thickness = 0.018 * (1 - v * 0.35);
+
+        for (let uIndex = 0; uIndex <= segmentsU; uIndex++) {
+          const u = uIndex / segmentsU;
+          const side = u * 2 - 1;
+          const edgeShape = 0.35 + 0.65 * Math.sin(Math.PI * u);
+          const x = side * halfWidth * edgeShape;
+          const centerLift = (1 - u * u) * 0.025 * Math.sin(Math.PI * v);
+          positions.push(x, y + centerLift, z + thickness * (u - 0.5));
+          uvs.push(u, v);
+        }
+      }
+
+      for (let vIndex = 0; vIndex < segmentsV; vIndex++) {
+        for (let uIndex = 0; uIndex < segmentsU; uIndex++) {
+          const a = vIndex * (segmentsU + 1) + uIndex;
+          const b = a + segmentsU + 1;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+      return geometry;
+    }
+
+    function createLeafGeometry(length, width, curve) {
+      const segmentsV = 8;
+      const segmentsU = 5;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let vIndex = 0; vIndex <= segmentsV; vIndex++) {
+        const v = vIndex / segmentsV;
+        const profile = Math.pow(Math.sin(Math.PI * v), 0.66) * (1 - 0.18 * v);
+        const y = length * v;
+        const z = curve * Math.sin(Math.PI * v);
+
+        for (let uIndex = 0; uIndex <= segmentsU; uIndex++) {
+          const u = uIndex / segmentsU;
+          const side = u * 2 - 1;
+          const x = side * width * profile;
+          const surface = 0.028 * (1 - Math.abs(side)) * Math.sin(Math.PI * v);
+          positions.push(x, y, z + surface);
+          uvs.push(u, v);
+        }
+      }
+
+      for (let vIndex = 0; vIndex < segmentsV; vIndex++) {
+        for (let uIndex = 0; uIndex < segmentsU; uIndex++) {
+          const a = vIndex * (segmentsU + 1) + uIndex;
+          const b = a + segmentsU + 1;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    function createGrassBladeGeometry(length, width, curve) {
+      const segmentsV = 6;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let vIndex = 0; vIndex <= segmentsV; vIndex++) {
+        const v = vIndex / segmentsV;
+        const taper = Math.pow(1 - v, 0.72);
+        const y = length * v;
+        const x = curve * v * v;
+        const z = 0.018 * Math.sin(v * Math.PI);
+
+        positions.push(x - width * taper, y, z);
+        positions.push(x + width * taper, y, z);
+        uvs.push(0, v);
+        uvs.push(1, v);
+      }
+
+      for (let vIndex = 0; vIndex < segmentsV; vIndex++) {
+        const a = vIndex * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    function createCurvedStemGeometry(points, radius = 0.028) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      return new THREE.TubeGeometry(curve, 10, radius, 7, false);
+    }
+
+    function createHydrangeaLeafGeometry() {
+      const length = 0.82;
+      const width = 0.28;
+      const segmentsV = 8;
+      const segmentsU = 7;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let vIndex = 0; vIndex <= segmentsV; vIndex++) {
+        const v = vIndex / segmentsV;
+        const profile = Math.pow(Math.sin(Math.PI * v), 0.58) * (1 - 0.20 * v);
+        const y = length * v;
+
+        for (let uIndex = 0; uIndex <= segmentsU; uIndex++) {
+          const u = uIndex / segmentsU;
+          const side = u * 2 - 1;
+          const serration = 0.018 * Math.sin(v * Math.PI) * Math.sin(uIndex * Math.PI * 2);
+          const x = side * width * profile + serration * side;
+          const curve = 0.026 * (1 - Math.abs(side)) * Math.sin(Math.PI * v);
+          positions.push(x, y, curve);
+          uvs.push(u, v);
+        }
+      }
+
+      for (let vIndex = 0; vIndex < segmentsV; vIndex++) {
+        for (let uIndex = 0; uIndex < segmentsU; uIndex++) {
+          const a = vIndex * (segmentsU + 1) + uIndex;
+          const b = a + segmentsU + 1;
+          indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    function orientMeshFromYAxis(mesh, direction) {
+      const target = direction.clone().normalize();
+      mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        target
+      );
+    }
+
+    const flowerGeometries = {
+      peonyOuter: createCurvedPetalGeometry(0.62, 0.31, 0.16, 0.15),
+      peonyMiddle: createCurvedPetalGeometry(0.50, 0.25, 0.10, 0.12),
+      peonyInner: createCurvedPetalGeometry(0.38, 0.18, 0.06, 0.10),
+      peonyBud: createCurvedPetalGeometry(0.42, 0.20, -0.02, 0.03),
+      tulipOuter: createCurvedPetalGeometry(0.52, 0.24, 0.19, -0.10),
+      tulipInner: createCurvedPetalGeometry(0.46, 0.20, 0.13, -0.06),
+      lily: createCurvedPetalGeometry(0.62, 0.26, 0.14, -0.06),
+      lavenderSmall: createCurvedPetalGeometry(0.16, 0.055, 0.025, 0.018, 5, 4),
+      hydrangeaSmall: createCurvedPetalGeometry(0.12, 0.055, 0.018, 0.012, 5, 4),
+      hydrangeaFloretPetal: createCurvedPetalGeometry(0.105, 0.052, 0.012, 0.010, 5, 5),
+      hydrangeaLeaf: createHydrangeaLeafGeometry()
+    };
+
+    const flowerStemMaterial = new THREE.MeshStandardMaterial({
+      color: 0x5e9a70,
+      emissive: 0x294a35,
+      emissiveIntensity: 0.08,
+      roughness: 0.82
+    });
+
+    const flowerLeafMaterial = new THREE.MeshStandardMaterial({
+      color: 0x668f69,
+      emissive: 0x294a35,
+      emissiveIntensity: 0.06,
+      roughness: 0.76,
+      side: THREE.DoubleSide
+    });
+
+    const flowerPetalMaterials = new Map();
+
+    function getPetalMaterial(color) {
+      if (!flowerPetalMaterials.has(color)) {
+        flowerPetalMaterials.set(color, new THREE.MeshStandardMaterial({
+          color: new THREE.Color(color),
+          roughness: 0.68,
+          emissive: new THREE.Color(color),
+          emissiveIntensity: 0.12,
+          side: THREE.DoubleSide
+        }));
+      }
+      return flowerPetalMaterials.get(color);
+    }
+
+    const hydrangeaPetalMaterials = [
+      getPetalMaterial("#78a9cc"),
+      getPetalMaterial("#91bdd8"),
+      getPetalMaterial("#6697bf"),
+      getPetalMaterial("#aac6d9")
+    ];
+    const hydrangeaLeafMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#668b64"),
+      emissive: new THREE.Color("#314c38"),
+      emissiveIntensity: 0.05,
+      roughness: 0.82,
+      side: THREE.DoubleSide
+    });
+
+    const lilyIvoryMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#fffaf0"),
+      roughness: 0.72,
+      emissive: new THREE.Color("#b39f83"),
+      emissiveIntensity: 0.06,
+      side: THREE.DoubleSide
+    });
+
+    const lilyPinkMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#dfaaa9"),
+      roughness: 0.70,
+      emissive: new THREE.Color("#9d6f70"),
+      emissiveIntensity: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    function createStem(length = 1.05, height = 0.52) {
+      const geometry = createCurvedStemGeometry([
+        new THREE.Vector3(0, 0.04, 0),
+        new THREE.Vector3(0.015, height * 0.72, 0),
+        new THREE.Vector3(-0.012, length * 0.72, 0.008),
+        new THREE.Vector3(0, length, 0)
+      ], 0.025);
+      const stem = new THREE.Mesh(geometry, flowerStemMaterial);
+      return stem;
+    }
+
+    function createLeaf(attach, direction, scale = 1, curve = 0.08) {
+      const leafGeometry = createLeafGeometry(0.62 * scale, 0.16 * scale, curve);
+      const leaf = new THREE.Mesh(leafGeometry, flowerLeafMaterial);
+      leaf.position.copy(attach);
+      orientMeshFromYAxis(leaf, direction);
+      return leaf;
+    }
+
+    function createPeony(flowerRecord, data) {
+      const flower = new THREE.Group();
+      flower.add(createStem(1.05, 0.52));
+      flower.add(createLeaf(
+        new THREE.Vector3(-0.04, 0.38, 0),
+        new THREE.Vector3(-0.70, 0.28, 0.18),
+        0.85,
+        0.10
+      ));
+      flower.add(createLeaf(
+        new THREE.Vector3(0.04, 0.58, 0),
+        new THREE.Vector3(0.68, 0.32, -0.14),
+        0.78,
+        -0.08
+      ));
+
+      const bloomNumber = Number(flowerRecord.id.split("-")[1]);
+      const state = bloomNumber === 3 ? "bud" : bloomNumber === 4 ? "opening" : "bloom";
+      const petalMaterial = getPetalMaterial(data.color);
+
+      if (state === "bud") {
+        for (let i = 0; i < 7; i++) {
+          const petal = new THREE.Mesh(flowerGeometries.peonyBud, petalMaterial);
+          const angle = (i / 7) * Math.PI * 2;
+          petal.position.set(Math.cos(angle) * 0.025, 1.04, Math.sin(angle) * 0.025);
+          orientMeshFromYAxis(petal, new THREE.Vector3(
+            Math.cos(angle) * 0.16,
+            0.55,
+            Math.sin(angle) * 0.16
+          ));
+          petal.rotateY((i % 2 ? 0.12 : -0.12));
+          flower.add(petal);
+        }
+      } else {
+        const rings = state === "bloom"
+          ? [
+              { geometry: flowerGeometries.peonyOuter, count: 10, radius: 0.035, height: 1.04, outward: 0.48, upward: 0.26 },
+              { geometry: flowerGeometries.peonyMiddle, count: 10, radius: 0.025, height: 1.10, outward: 0.34, upward: 0.38 },
+              { geometry: flowerGeometries.peonyInner, count: 8, radius: 0.018, height: 1.16, outward: 0.18, upward: 0.52 }
+            ]
+          : [
+              { geometry: flowerGeometries.peonyMiddle, count: 9, radius: 0.032, height: 1.07, outward: 0.38, upward: 0.34 },
+              { geometry: flowerGeometries.peonyInner, count: 7, radius: 0.020, height: 1.15, outward: 0.16, upward: 0.50 }
+            ];
+
+        rings.forEach((ring, ringIndex) => {
+          for (let i = 0; i < ring.count; i++) {
+            const petal = new THREE.Mesh(ring.geometry, petalMaterial);
+            const angle = (i / ring.count) * Math.PI * 2 + ringIndex * 0.31;
+            petal.position.set(
+              Math.cos(angle) * ring.radius,
+              ring.height,
+              Math.sin(angle) * ring.radius
+            );
+            orientMeshFromYAxis(petal, new THREE.Vector3(
+              Math.cos(angle) * ring.outward,
+              ring.upward,
+              Math.sin(angle) * ring.outward
+            ));
+            petal.rotateY(((i % 3) - 1) * 0.09);
+            flower.add(petal);
+          }
+        });
+      }
+      return flower;
+    }
+
+    function createTulip(flowerRecord, data) {
+      const flower = new THREE.Group();
+      flower.add(createStem(1.12, 0.56));
+      flower.add(createLeaf(
+        new THREE.Vector3(-0.04, 0.34, 0),
+        new THREE.Vector3(-0.72, 0.38, 0.08),
+        1.12,
+        0.10
+      ));
+      flower.add(createLeaf(
+        new THREE.Vector3(0.05, 0.58, 0),
+        new THREE.Vector3(0.70, 0.36, -0.06),
+        1.05,
+        -0.09
+      ));
+
+      const petalMaterial = getPetalMaterial(data.color);
+      for (let i = 0; i < 6; i++) {
+        const geometry = i % 2 === 0 ? flowerGeometries.tulipOuter : flowerGeometries.tulipInner;
+        const petal = new THREE.Mesh(geometry, petalMaterial);
+        const angle = (i / 6) * Math.PI * 2;
+        petal.position.set(Math.cos(angle) * 0.035, 1.04, Math.sin(angle) * 0.035);
+        orientMeshFromYAxis(petal, new THREE.Vector3(
+          Math.cos(angle) * 0.22,
+          i % 2 === 0 ? 0.48 : 0.42,
+          Math.sin(angle) * 0.22
+        ));
+        petal.rotateY((i % 2 === 0 ? 0.10 : -0.10));
+        flower.add(petal);
+      }
+      return flower;
+    }
+
+    function createLavender(flowerRecord, data) {
+      const flower = new THREE.Group();
+      const petalMaterial = getPetalMaterial(data.color);
+      const largeLavenderGeometry = createCurvedPetalGeometry(
+        0.24,
+        0.082,
+        0.035,
+        0.020,
+        5,
+        4
+      );
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const offsetX = Math.cos(angle) * 0.16;
+        const offsetZ = Math.sin(angle) * 0.16;
+        const stem = new THREE.Mesh(createCurvedStemGeometry([
+          new THREE.Vector3(0, 0.10, 0),
+          new THREE.Vector3(offsetX * 0.35, 0.55, offsetZ * 0.35),
+          new THREE.Vector3(offsetX, 1.42, offsetZ)
+        ], 0.012), flowerStemMaterial);
+        stem.position.set(offsetX * 0.15, 0, offsetZ * 0.15);
+        flower.add(stem);
+
+        flower.add(createLeaf(
+          new THREE.Vector3(offsetX * 0.12 - 0.02, 0.42, offsetZ * 0.12),
+          new THREE.Vector3(Math.cos(angle + 2.4) * 0.48, 0.18, Math.sin(angle + 2.4) * 0.48),
+          0.48,
+          0.05
+        ));
+        flower.add(createLeaf(
+          new THREE.Vector3(offsetX * 0.12 + 0.02, 0.58, offsetZ * 0.12),
+          new THREE.Vector3(Math.cos(angle - 2.4) * 0.46, 0.20, Math.sin(angle - 2.4) * 0.46),
+          0.44,
+          -0.04
+        ));
+
+        for (let j = 0; j < 8; j++) {
+          for (let side = -1; side <= 1; side += 2) {
+            const bloom = new THREE.Mesh(largeLavenderGeometry, petalMaterial);
+            bloom.position.set(
+              offsetX * 0.15 + side * 0.038 + Math.sin(j * 1.8) * 0.018,
+              0.72 + j * 0.105,
+              offsetZ * 0.15 + side * 0.030
+            );
+            orientMeshFromYAxis(bloom, new THREE.Vector3(
+              Math.cos(angle + side * 0.55) * 0.12,
+              0.52,
+              Math.sin(angle + side * 0.55) * 0.12
+            ));
+            bloom.rotateY(side * 0.28);
+            flower.add(bloom);
+          }
+        }
+      }
+      return flower;
+    }
+
+    function createHydrangea(flowerRecord, data) {
+      const flower = new THREE.Group();
+      flower.add(createStem(1.02, 0.51));
+      const leftLeaf = new THREE.Mesh(flowerGeometries.hydrangeaLeaf, hydrangeaLeafMaterial);
+      leftLeaf.position.set(-0.08, 0.34, 0);
+      orientMeshFromYAxis(leftLeaf, new THREE.Vector3(-0.62, 0.42, 0.18));
+      flower.add(leftLeaf);
+
+      const rightLeaf = new THREE.Mesh(flowerGeometries.hydrangeaLeaf, hydrangeaLeafMaterial);
+      rightLeaf.position.set(0.08, 0.52, 0);
+      orientMeshFromYAxis(rightLeaf, new THREE.Vector3(0.64, 0.40, -0.12));
+      flower.add(rightLeaf);
+
+      for (const leafMesh of [leftLeaf, rightLeaf]) {
+        const midrib = new THREE.Mesh(
+          createCurvedStemGeometry([
+            new THREE.Vector3(0, 0.04, 0.008),
+            new THREE.Vector3(0, 0.38, 0.010),
+            new THREE.Vector3(0, 0.76, 0.006)
+          ], 0.004),
+          hydrangeaLeafMaterial
+        );
+        midrib.quaternion.copy(leafMesh.quaternion);
+        midrib.position.copy(leafMesh.position);
+        flower.add(midrib);
+      }
+
+      const centerMaterial = getPetalMaterial("#9bb8d2");
+      const floretCenterGeometry = new THREE.SphereGeometry(0.018, 7, 5);
+      const floretGeometry = flowerGeometries.hydrangeaFloretPetal;
+
+      // 78 hoa con được xếp trong khối ellipsoid đặc, với lõi và ba lớp gần.
+      for (let i = 0; i < 78; i++) {
+        const u = (i + 0.5) / 78;
+        const goldenAngle = i * 2.39996;
+        const polar = Math.acos(1 - 2 * u);
+        const azimuth = goldenAngle;
+
+        let radial;
+        if (i < 18) {
+          radial = 0.18 + 0.18 * Math.sqrt(u);
+        } else if (i < 42) {
+          radial = 0.36 + 0.16 * Math.sqrt(u);
+        } else {
+          radial = 0.56 + 0.22 * Math.sqrt(u);
+        }
+
+        const bloomCenter = new THREE.Vector3(
+          radial * 0.52 * Math.sin(polar) * Math.cos(azimuth),
+          1.38 + radial * 0.48 * Math.cos(polar),
+          radial * 0.52 * Math.sin(polar) * Math.sin(azimuth)
+        );
+
+        const outward = bloomCenter.clone().sub(new THREE.Vector3(0, 1.38, 0)).normalize();
+
+        for (let j = 0; j < 4; j++) {
+          const petal = new THREE.Mesh(
+            floretGeometry,
+            hydrangeaPetalMaterials[(j + i) % hydrangeaPetalMaterials.length]
+          );
+          const petalAngle = (j / 4) * Math.PI * 2 + i * 0.13;
+          petal.position.set(
+            bloomCenter.x + Math.cos(petalAngle) * 0.026,
+            bloomCenter.y + 0.010,
+            bloomCenter.z + Math.sin(petalAngle) * 0.026
+          );
+          orientMeshFromYAxis(petal, outward);
+          petal.rotateY(petalAngle + (j % 2 ? 0.07 : -0.07));
+          flower.add(petal);
+        }
+
+        const floretCenter = new THREE.Mesh(
+          floretCenterGeometry,
+          centerMaterial
+        );
+        floretCenter.position.copy(bloomCenter);
+        flower.add(floretCenter);
+      }
+      return flower;
+    }
+
+    function createLily(flowerRecord, data) {
+      const flower = new THREE.Group();
+      flower.add(createStem(1.08, 0.54));
+      flower.add(createLeaf(
+        new THREE.Vector3(-0.05, 0.46, 0),
+        new THREE.Vector3(-0.70, 0.30, 0.12),
+        1.02,
+        0.09
+      ));
+      flower.add(createLeaf(
+        new THREE.Vector3(0.05, 0.68, 0),
+        new THREE.Vector3(0.68, 0.32, -0.10),
+        1.0,
+        -0.07
+      ));
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const petal = new THREE.Mesh(
+          flowerGeometries.lily,
+          i % 2 === 0 ? lilyIvoryMaterial : lilyPinkMaterial
+        );
+        petal.position.set(Math.cos(angle) * 0.025, 1.08, Math.sin(angle) * 0.025);
+        orientMeshFromYAxis(petal, new THREE.Vector3(
+          Math.cos(angle) * 0.72,
+          0.58,
+          Math.sin(angle) * 0.72
+        ));
+        petal.rotateY((i % 2 === 0 ? 0.14 : -0.14));
+        flower.add(petal);
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const stamen = new THREE.Mesh(createCurvedStemGeometry([
+          new THREE.Vector3(0, 1.12, 0),
+          new THREE.Vector3(Math.cos(angle) * 0.07, 1.22, Math.sin(angle) * 0.07),
+          new THREE.Vector3(Math.cos(angle) * 0.15, 1.32, Math.sin(angle) * 0.15)
+        ], 0.009), flowerStemMaterial);
+        flower.add(stamen);
+
+        const anther = new THREE.Mesh(
+          createCurvedPetalGeometry(0.10, 0.025, 0.012, 0.008, 4, 3),
+          getPetalMaterial("#c7a33d")
+        );
+        anther.position.set(Math.cos(angle) * 0.15, 1.31, Math.sin(angle) * 0.15);
+        anther.rotation.y = -angle;
+        flower.add(anther);
+      }
+      return flower;
+    }
+
+    function createFlower(flowerRecord) {
+      const data = flowerTypes.find(item => item.type === flowerRecord.type);
+      const [x, z, size] = flowerRecord.position;
+      const flower = ({
+        peony: () => createPeony(flowerRecord, data),
+        tulip: () => createTulip(flowerRecord, data),
+        lavender: () => createLavender(flowerRecord, data),
+        hydrangea: () => createHydrangea(flowerRecord, data),
+        lily: () => createLily(flowerRecord, data)
+      })[flowerRecord.type]?.();
+
+      flower.userData.type = flowerRecord.type;
+      flower.userData.id = flowerRecord.id;
+      flower.userData.name = flowerRecord.name;
+      flower.userData.region = flowerRecord.region;
+      flower.position.set(x, 0, z);
+      flower.scale.setScalar(size);
+
+      const glow = new THREE.PointLight(new THREE.Color(data.color), 1.15, 2.4);
+      glow.position.y = 1.2;
+      flower.add(glow);
+
+      flower.traverse(child => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = false;
+          child.userData.type = flowerRecord.type;
+          child.userData.id = flowerRecord.id;
+          child.userData.name = flowerRecord.name;
+          child.userData.region = flowerRecord.region;
+          flowerObjects.push(child);
+        }
+      });
+      animatedObjects.push({ object: flower, phase: Math.random() * Math.PI * 2, baseY: flower.position.y });
+      root.add(flower);
+    }
+
+    function buildGarden() {
+      // Mỗi bản ghi tạo một cụm hoa riêng, có ID để raycaster chọn độc lập.
+      gardenFlowers.forEach(flowerRecord => {
+        createFlower(flowerRecord);
+      });
+
+      // Cỏ phát quang rải khắp mặt đất.
+      const bladeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x69ae7b,
+        emissive: 0x2c6041,
+        emissiveIntensity: 0.10,
+        roughness: 0.82,
+        side: THREE.DoubleSide
+      });
+      for (let i = 0; i < 42; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2.4 + Math.random() * 7.2;
+        const clumpX = Math.cos(angle) * radius;
+        const clumpZ = Math.sin(angle) * radius;
+        const lakeDx = (clumpX - 6.2) / 2.58;
+        const lakeDz = (clumpZ + 5.2) / 1.62;
+        if (lakeDx * lakeDx + lakeDz * lakeDz < 1.12) continue;
+
+        for (let j = 0; j < 3; j++) {
+          const length = 0.24 + Math.random() * 0.24;
+          const width = 0.018 + Math.random() * 0.012;
+          const curve = (Math.random() - 0.5) * 0.15;
+          const bladeGeometry = createGrassBladeGeometry(length, width, curve);
+          const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
+          blade.position.set(
+            clumpX + (Math.random() - 0.5) * 0.13,
+            0.02,
+            clumpZ + (Math.random() - 0.5) * 0.13
+          );
+          blade.rotation.y = Math.random() * Math.PI * 2;
+          root.add(blade);
+        }
+      }
+    }
+
+    function buildMushrooms() {
+      const spots = [
+        [-6.5,-2.4],[-4.7,1.7],[4.0,-7.0],[6.2,0.1],[-2.1,-6.4],[2.4,4.6]
+      ];
+      spots.forEach(([x,z], i) => {
+        const mushroom = new THREE.Group();
+        mushroom.position.set(x, 0, z);
+        mushroom.scale.setScalar(i % 2 ? 0.8 : 1);
+
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.13, 0.55, 10),
+          new THREE.MeshStandardMaterial({ color: 0xe4e7e9, emissive: 0x8299a8, emissiveIntensity: 0.25 })
+        );
+        stem.position.y = 0.28;
+        mushroom.add(stem);
+
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.34, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshStandardMaterial({
+            color: i % 2 ? 0x74a9ff : 0xb19aff,
+            emissive: i % 2 ? 0x477fcf : 0x7457b8,
+            emissiveIntensity: 0.8,
+            roughness: 0.35
+          })
+        );
+        cap.position.y = 0.58;
+        mushroom.add(cap);
+
+        const light = new THREE.PointLight(i % 2 ? 0x70a8ff : 0x9b75ff, 1.2, 2);
+        light.position.y = 0.62;
+        mushroom.add(light);
+        root.add(mushroom);
+        animatedObjects.push({ object: mushroom, phase: i * 0.8, baseY: 0 });
+      });
+    }
+
+    function buildParticles() {
+      const count = 260;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const palette = [new THREE.Color(0x9b75ff), new THREE.Color(0x5d8cff), new THREE.Color(0x56c891), new THREE.Color(0xefc84a)];
+      for (let i = 0; i < count; i++) {
+        const radius = 3 + Math.random() * 8;
+        const angle = Math.random() * Math.PI * 2;
+        positions[i * 3] = Math.cos(angle) * radius;
+        positions[i * 3 + 1] = 0.7 + Math.random() * 6;
+        positions[i * 3 + 2] = Math.sin(angle) * radius;
+        const color = palette[i % palette.length];
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      const material = new THREE.PointsMaterial({
+        size: 0.055,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      floatingParticles = new THREE.Points(geometry, material);
+      floatingParticles.userData.isParticles = true;
+      root.add(floatingParticles);
+      animatedObjects.push({ object: floatingParticles, phase: 0.3, baseY: 0, particles: true });
+    }
+
+    function resizeRenderer() {
+      const width = canvasPanel.clientWidth;
+      const height = canvasPanel.clientHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+
+    function bindGestures() {
+      canvas.addEventListener("pointerdown", event => {
+        dragging = true;
+        moved = false;
+        previousPointer.x = event.clientX;
+        previousPointer.y = event.clientY;
+        canvas.setPointerCapture?.(event.pointerId);
+        canvas.classList.add("dragging");
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        if (!dragging) return;
+        const dx = event.clientX - previousPointer.x;
+        const dy = event.clientY - previousPointer.y;
+        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        rotationTarget.y += dx * 0.006;
+        rotationTarget.x += dy * 0.0025;
+        rotationTarget.x = THREE.MathUtils.clamp(rotationTarget.x, -0.45, 0.24);
+        previousPointer.x = event.clientX;
+        previousPointer.y = event.clientY;
+      });
+
+      canvas.addEventListener("pointerup", event => {
+        if (dragging && !moved) selectFromCanvas(event);
+        dragging = false;
+        canvas.classList.remove("dragging");
+        canvas.releasePointerCapture?.(event.pointerId);
+      });
+
+      canvas.addEventListener("pointercancel", () => {
+        dragging = false;
+        canvas.classList.remove("dragging");
+      });
+
+      window.addEventListener("resize", resizeRenderer);
+    }
+
+    function selectFromCanvas(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(flowerObjects, false);
+      if (hits.length) {
+        setSelection(hits[0].object.userData.type);
+      }
+    }
+
+    function setSelection(type) {
+      selectedType = type;
+      const data = flowerTypes.find(item => item.type === type);
+      selectedLabel.textContent = data ? data.name : "Tất cả loài hoa";
+      updateChartHighlight(type);
+
+      flowerObjects.forEach(mesh => {
+        const isMatch = !type || mesh.userData.type === type;
+        const material = mesh.material;
+        if (material?.emissive) {
+          material.emissiveIntensity = isMatch ? 0.95 : 0.12;
+        }
+      });
+
+      flowerObjects.forEach(mesh => {
+        if (mesh.userData.type === type) {
+          mesh.scale.setScalar(1.12);
+        } else {
+          mesh.scale.setScalar(1);
+        }
+      });
+    }
+
+    function clearSelection() {
+      setSelection(null);
+    }
+
+    function buildRabbitNavigation() {
+      rabbitObstacleCircles = [];
+      const addObstacle = (x, z, radius) => rabbitObstacleCircles.push({ x, z, radius });
+
+      gardenFlowers.forEach(record => {
+        addObstacle(record.position[0], record.position[1], Math.max(0.31, record.position[2] * 0.42));
+      });
+
+      [
+        [-7.2, -1.3, 0.48], [-6.5, 0.7, 0.52], [-5.8, -2.5, 0.48],
+        [-4.7, 1.6, 0.48], [-3.8, -5.0, 0.48], [4.9, 2.8, 0.54],
+        [-2.8, 4.8, 0.28], [-1.7, 4.9, 0.25], [-0.5, 4.7, 0.23],
+        [5.0, 0.4, 0.28], [6.0, 1.0, 0.24], [7.2, -1.0, 0.33],
+        [-7.2, 3.8, 0.27]
+      ].forEach(([x, z, radius]) => addObstacle(x, z, radius));
+
+      [
+        [-6.5, -2.4, 0.42], [-4.7, 1.7, 0.38], [4.0, -7.0, 0.42],
+        [6.2, 0.1, 0.42], [-2.1, -6.4, 0.42], [2.4, 4.6, 0.42]
+      ].forEach(([x, z, radius]) => addObstacle(x, z, radius));
+
+      if (root) {
+        root.children.forEach(child => {
+          if (child.name.startsWith("garden-lamp-")) {
+            addObstacle(child.position.x, child.position.z, 0.34);
+          }
+        });
+      }
+
+      rabbitNavigationGrid = {
+        minX: -8.7,
+        maxX: 8.7,
+        minZ: -8.7,
+        maxZ: 8.7,
+        cellSize: 0.32
+      };
+    }
+
+    function rabbitIsWalkable(x, z) {
+      const grid = rabbitNavigationGrid;
+      if (!grid || x < grid.minX || x > grid.maxX || z < grid.minZ || z > grid.maxZ) return false;
+
+      const lakeX = (x - 6.2) / (2.58 + 0.43);
+      const lakeZ = (z + 5.2) / (1.62 + 0.43);
+      if (lakeX * lakeX + lakeZ * lakeZ < 1) return false;
+
+      return !rabbitObstacleCircles.some(obstacle => {
+        const clearance = obstacle.radius + 0.30;
+        const dx = x - obstacle.x;
+        const dz = z - obstacle.z;
+        return dx * dx + dz * dz < clearance * clearance;
+      });
+    }
+
+    function rabbitGridPosition(index) {
+      const grid = rabbitNavigationGrid;
+      const columns = Math.floor((grid.maxX - grid.minX) / grid.cellSize) + 1;
+      const row = Math.floor(index / columns);
+      const column = index % columns;
+      return {
+        x: grid.minX + column * grid.cellSize,
+        z: grid.minZ + row * grid.cellSize
+      };
+    }
+
+    function rabbitNearestWalkableCell(x, z) {
+      const grid = rabbitNavigationGrid;
+      const columns = Math.floor((grid.maxX - grid.minX) / grid.cellSize) + 1;
+      const rows = Math.floor((grid.maxZ - grid.minZ) / grid.cellSize) + 1;
+      const centerColumn = THREE.MathUtils.clamp(Math.round((x - grid.minX) / grid.cellSize), 0, columns - 1);
+      const centerRow = THREE.MathUtils.clamp(Math.round((z - grid.minZ) / grid.cellSize), 0, rows - 1);
+      let nearest = -1;
+      let nearestDistance = Infinity;
+
+      for (let radius = 0; radius <= 5 && nearest < 0; radius++) {
+        for (let rowOffset = -radius; rowOffset <= radius; rowOffset++) {
+          for (let columnOffset = -radius; columnOffset <= radius; columnOffset++) {
+            if (radius > 0 && Math.max(Math.abs(rowOffset), Math.abs(columnOffset)) !== radius) continue;
+            const column = centerColumn + columnOffset;
+            const row = centerRow + rowOffset;
+            if (column < 0 || column >= columns || row < 0 || row >= rows) continue;
+            const index = row * columns + column;
+            const point = rabbitGridPosition(index);
+            if (!rabbitIsWalkable(point.x, point.z)) continue;
+            const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
+            if (distance < nearestDistance) {
+              nearest = index;
+              nearestDistance = distance;
+            }
+          }
+        }
+      }
+      return nearest;
+    }
+
+    function rabbitFindPath(startX, startZ, endX, endZ) {
+      const grid = rabbitNavigationGrid;
+      if (!grid) return null;
+      const columns = Math.floor((grid.maxX - grid.minX) / grid.cellSize) + 1;
+      const rows = Math.floor((grid.maxZ - grid.minZ) / grid.cellSize) + 1;
+      const total = columns * rows;
+      const start = rabbitNearestWalkableCell(startX, startZ);
+      const goal = rabbitNearestWalkableCell(endX, endZ);
+      if (start < 0 || goal < 0) return null;
+
+      const scores = new Float64Array(total);
+      scores.fill(Infinity);
+      const parents = new Int32Array(total);
+      parents.fill(-1);
+      const closed = new Uint8Array(total);
+      const heap = [];
+      const push = (index, score) => {
+        let child = heap.length;
+        heap.push({ index, score });
+        while (child > 0) {
+          const parent = Math.floor((child - 1) / 2);
+          if (heap[parent].score <= score) break;
+          heap[child] = heap[parent];
+          child = parent;
+        }
+        heap[child] = { index, score };
+      };
+      const pop = () => {
+        const first = heap[0];
+        const last = heap.pop();
+        if (heap.length && last) {
+          let parent = 0;
+          while (true) {
+            const left = parent * 2 + 1;
+            const right = left + 1;
+            if (left >= heap.length) break;
+            const child = right < heap.length && heap[right].score < heap[left].score ? right : left;
+            if (heap[child].score >= last.score) break;
+            heap[parent] = heap[child];
+            parent = child;
+          }
+          heap[parent] = last;
+        }
+        return first;
+      };
+      const heuristic = (index) => {
+        const point = rabbitGridPosition(index);
+        const goalPoint = rabbitGridPosition(goal);
+        return Math.hypot(point.x - goalPoint.x, point.z - goalPoint.z);
+      };
+
+      scores[start] = 0;
+      push(start, heuristic(start));
+      const directions = [
+        [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+        [-1, -1, Math.SQRT2], [-1, 1, Math.SQRT2],
+        [1, -1, Math.SQRT2], [1, 1, Math.SQRT2]
+      ];
+
+      while (heap.length) {
+        const current = pop().index;
+        if (closed[current]) continue;
+        if (current === goal) {
+          if (current === start) return [rabbitGridPosition(goal)];
+          const route = [];
+          let step = current;
+          while (step !== start) {
+            route.push(rabbitGridPosition(step));
+            step = parents[step];
+            if (step < 0) return null;
+          }
+          route.reverse();
+          return route;
+        }
+        closed[current] = 1;
+        const row = Math.floor(current / columns);
+        const column = current % columns;
+
+        directions.forEach(([columnStep, rowStep, moveCost]) => {
+          const nextColumn = column + columnStep;
+          const nextRow = row + rowStep;
+          if (nextColumn < 0 || nextColumn >= columns || nextRow < 0 || nextRow >= rows) return;
+          const next = nextRow * columns + nextColumn;
+          if (closed[next]) return;
+          const point = rabbitGridPosition(next);
+          if (!rabbitIsWalkable(point.x, point.z)) return;
+          if (columnStep !== 0 && rowStep !== 0) {
+            const sideA = rabbitGridPosition(row * columns + nextColumn);
+            const sideB = rabbitGridPosition(nextRow * columns + column);
+            if (!rabbitIsWalkable(sideA.x, sideA.z) || !rabbitIsWalkable(sideB.x, sideB.z)) return;
+          }
+          const tentative = scores[current] + grid.cellSize * moveCost;
+          if (tentative >= scores[next]) return;
+          parents[next] = current;
+          scores[next] = tentative;
+          push(next, tentative + heuristic(next));
+        });
+      }
+      return null;
+    }
+
+    function rabbitApproachRoute(record) {
+      const flowerX = record.position[0];
+      const flowerZ = record.position[1];
+      const angles = Array.from({ length: 8 }, (_, index) => (index / 8) * Math.PI * 2);
+      let bestRoute = null;
+      let bestLength = Infinity;
+
+      angles.forEach(angle => {
+        const targetX = flowerX + Math.cos(angle) * 0.88;
+        const targetZ = flowerZ + Math.sin(angle) * 0.88;
+        if (!rabbitIsWalkable(targetX, targetZ)) return;
+        const route = rabbitFindPath(rabbitMascot.position.x, rabbitMascot.position.z, targetX, targetZ);
+        if (!route) return;
+        const length = route.reduce((sum, point, index) => {
+          const previous = index === 0 ? rabbitMascot.position : route[index - 1];
+          return sum + Math.hypot(point.x - previous.x, point.z - previous.z);
+        }, 0);
+        if (length < bestLength) {
+          bestLength = length;
+          bestRoute = route;
+        }
+      });
+      return bestRoute;
+    }
+
+    function rabbitPlanNextVisit() {
+      const regionOrder = ["central_garden", "lavender_garden", "glowing_lake"];
+      if (rabbitVisitedFlowerIds.size >= gardenFlowers.length) rabbitVisitedFlowerIds.clear();
+      let attempts = 0;
+      while (attempts < regionOrder.length) {
+        const region = regionOrder[rabbitDestinationRegionIndex];
+        let candidates = gardenFlowers.filter(record =>
+          record.region === region && !rabbitVisitedFlowerIds.has(record.id)
+        );
+        if (!candidates.length) {
+          rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % regionOrder.length;
+          attempts++;
+          continue;
+        }
+
+        candidates.sort((a, b) => {
+          const aDistance = Math.hypot(a.position[0] - rabbitMascot.position.x, a.position[1] - rabbitMascot.position.z);
+          const bDistance = Math.hypot(b.position[0] - rabbitMascot.position.x, b.position[1] - rabbitMascot.position.z);
+          return aDistance - bDistance;
+        });
+        let chosen = null;
+        for (const record of candidates) {
+          const route = rabbitApproachRoute(record);
+          if (route) {
+            chosen = { record, route };
+            break;
+          }
+        }
+        if (!chosen) {
+          rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % regionOrder.length;
+          attempts++;
+          continue;
+        }
+
+        rabbitTarget = chosen.record;
+        rabbitRoute = chosen.route;
+        rabbitRouteIndex = 0;
+        rabbitState = "walking";
+        rabbitStateTimer = 0;
+        return;
+      }
+      rabbitState = "observing";
+      rabbitStateTimer = 1.5;
+    }
+
+    function rabbitFlowerRoot(id) {
+      return root.children.find(child => child.userData.id === id) || null;
+    }
+
+    function finishRabbitWatering() {
+      if (rabbitWaterFlower) {
+        rabbitWaterFlower.rotation.z = rabbitWaterFlowerRotation;
+      }
+      if (rabbitWaterFlowerLight) {
+        rabbitWaterFlowerLight.intensity = rabbitWaterFlowerLightIntensity;
+      }
+      rabbitWaterFlower = null;
+      rabbitWaterFlowerLight = null;
+      rabbitWaterDrops.material.opacity = 0;
+      rabbitTarget = null;
+      rabbitState = "observing";
+      rabbitStateTimer = 1.4 + Math.random() * 1.2;
+      rabbitWaterTimer = 0;
+      rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % 3;
+    }
+
+    function updateRabbitMascot(time, deltaTime) {
+      if (!rabbitMascot) return;
+      const dt = Math.min(deltaTime, 0.05);
+      const seconds = time * 0.001;
+      const walking = rabbitState === "walking";
+      const watering = rabbitState === "watering";
+
+      if (walking && rabbitRouteIndex < rabbitRoute.length) {
+        const waypoint = rabbitRoute[rabbitRouteIndex];
+        const dx = waypoint.x - rabbitMascot.position.x;
+        const dz = waypoint.z - rabbitMascot.position.z;
+        const distance = Math.hypot(dx, dz);
+        const step = Math.min(distance, 0.34 * dt);
+        if (distance < 0.035) {
+          rabbitMascot.position.x = waypoint.x;
+          rabbitMascot.position.z = waypoint.z;
+          rabbitRouteIndex++;
+        } else {
+          rabbitMascot.position.x += (dx / distance) * step;
+          rabbitMascot.position.z += (dz / distance) * step;
+        }
+        const heading = Math.atan2(dx, dz);
+        const angleDelta = Math.atan2(
+          Math.sin(heading - rabbitMascot.rotation.y),
+          Math.cos(heading - rabbitMascot.rotation.y)
+        );
+        rabbitMascot.rotation.y += angleDelta * Math.min(1, dt * 5.5);
+
+        if (rabbitRouteIndex >= rabbitRoute.length) {
+          rabbitState = "watering";
+          rabbitWaterTimer = 3.8;
+          rabbitWaterFlower = rabbitFlowerRoot(rabbitTarget.id);
+          rabbitWaterFlowerRotation = rabbitWaterFlower ? rabbitWaterFlower.rotation.z : 0;
+          rabbitWaterFlowerLight = rabbitWaterFlower
+            ? rabbitWaterFlower.children.find(child => child.isPointLight) || null
+            : null;
+          rabbitWaterFlowerLightIntensity = rabbitWaterFlowerLight ? rabbitWaterFlowerLight.intensity : 0;
+        }
+      } else if (watering) {
+        rabbitWaterTimer = Math.max(0, rabbitWaterTimer - dt);
+        if (rabbitWaterFlower) {
+          rabbitWaterFlower.rotation.z = rabbitWaterFlowerRotation + Math.sin(seconds * 4.2) * 0.018;
+        }
+        if (rabbitWaterFlowerLight) {
+          rabbitWaterFlowerLight.intensity = rabbitWaterFlowerLightIntensity +
+            0.55 * Math.sin((1 - rabbitWaterTimer / 3.8) * Math.PI);
+        }
+        rabbitWaterDrops.material.opacity = 0.48 + Math.sin(seconds * 8) * 0.16;
+        if (rabbitWaterTimer <= 0) {
+          rabbitVisitedFlowerIds.add(rabbitTarget.id);
+          finishRabbitWatering();
+        }
+      } else {
+        rabbitStateTimer = Math.max(0, rabbitStateTimer - dt);
+        if (rabbitStateTimer <= 0) rabbitPlanNextVisit();
+      }
+
+      if (rabbitState === "walking") {
+        rabbitWalkPhase += dt * 8.4;
+      }
+      const stride = rabbitState === "walking" ? Math.sin(rabbitWalkPhase) : 0;
+      const idleSway = Math.sin(seconds * 1.7);
+      rabbitLeftLeg.rotation.x = stride * 0.34;
+      rabbitRightLeg.rotation.x = -stride * 0.34;
+      rabbitLeftArm.rotation.x = -stride * 0.20 + (watering ? -0.10 : 0);
+      rabbitRightArm.rotation.x = stride * 0.15 + (watering ? -0.08 : 0);
+      rabbitRightArm.rotation.z = watering ? -0.14 : 0;
+      rabbitTorso.position.y = 0.26 + (walking ? Math.abs(stride) * 0.018 : idleSway * 0.006);
+      rabbitTorso.rotation.z = watering
+        ? -0.018
+        : walking
+          ? Math.sin(rabbitWalkPhase + 0.4) * 0.018
+          : idleSway * 0.012;
+      rabbitHead.rotation.z = Math.sin(seconds * (watering ? 2.4 : 1.5)) * (watering ? 0.026 : 0.022);
+      rabbitHead.rotation.x = watering ? -0.035 : Math.sin(seconds * 0.9) * 0.012;
+      rabbitSkirt.rotation.z = Math.sin(rabbitWalkPhase * 0.5) * (walking ? 0.028 : 0.008);
+      rabbitSkirt.rotation.x = Math.cos(rabbitWalkPhase * 0.5) * (walking ? 0.014 : 0.004);
+      rabbitLeftEar.rotation.z = rabbitLeftEar.userData.restRotation + Math.sin(seconds * 2.4) * 0.045;
+      rabbitRightEar.rotation.z = rabbitRightEar.userData.restRotation + Math.sin(seconds * 2.1 + 0.8) * 0.045;
+      rabbitLeftEar.rotation.x = Math.sin(seconds * 2.7 + 0.3) * (walking ? 0.08 : 0.035);
+      rabbitRightEar.rotation.x = Math.sin(seconds * 2.4 + 1.1) * (walking ? 0.075 : 0.032);
+      rabbitBow.rotation.z = Math.sin(seconds * 1.4) * 0.018;
+      rabbitWateringCan.rotation.z = watering ? -0.58 + Math.sin(seconds * 3.2) * 0.045 : 0;
+      rabbitWateringCan.rotation.x = walking ? Math.sin(rabbitWalkPhase) * 0.035 : 0;
+
+      rabbitBlinkTimer -= dt;
+      if (rabbitBlinkTimer <= 0 && rabbitBlinkClosedTimer <= 0) {
+        rabbitBlinkClosedTimer = 0.12;
+        rabbitBlinkTimer = 2.2 + Math.random() * 2.4;
+      }
+      if (rabbitBlinkClosedTimer > 0) {
+        rabbitBlinkClosedTimer = Math.max(0, rabbitBlinkClosedTimer - dt);
+      }
+      const blinkScale = rabbitBlinkClosedTimer > 0 ? 0.12 : 1;
+      rabbitEyes.forEach(eye => {
+        eye.scale.y = blinkScale;
+      });
+    }
+
+    function setAtmosphereMode(mode) {
+      atmosphereMode = mode;
+      const dayButton = document.getElementById("day-mode");
+      const nightButton = document.getElementById("night-mode");
+      const isNight = mode === "night";
+      document.body.classList.toggle("is-night", isNight);
+      dayButton.classList.toggle("active", !isNight);
+      nightButton.classList.toggle("active", isNight);
+      dayButton.setAttribute("aria-pressed", String(!isNight));
+      nightButton.setAttribute("aria-pressed", String(isNight));
+      document.querySelector(".live-badge").lastChild.textContent =
+        isNight ? "Vườn đang ban đêm" : "Vườn đang lung linh";
+    }
+
+    function updateAtmosphere(time) {
+      const target = atmosphereMode === "night" ? 0 : 1;
+      atmosphereBlend += (target - atmosphereBlend) * 0.035;
+      const night = 1 - atmosphereBlend;
+
+      skyMaterial.uniforms.uAtmosphereBlend.value = atmosphereBlend;
+      scene.fog.color.lerpColors(nightFogColor, dayFogColor, atmosphereBlend);
+      scene.fog.density = THREE.MathUtils.lerp(0.016, 0.022, atmosphereBlend);
+
+      hemisphereLight.intensity = THREE.MathUtils.lerp(0.72, 2.2, atmosphereBlend);
+      keyLight.intensity = THREE.MathUtils.lerp(0.48, 1.8, atmosphereBlend);
+      keyLight.color.lerpColors(nightKeyColor, dayKeyColor, atmosphereBlend);
+      rimLight.intensity = THREE.MathUtils.lerp(5, 20, atmosphereBlend);
+      rimLight.color.lerpColors(nightRimColor, dayRimColor, atmosphereBlend);
+
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.82, 1.12, atmosphereBlend);
+
+      if (stars) stars.material.opacity = night * 0.95;
+      if (moon) moon.material.opacity = night * 0.70;
+      if (fireflies) {
+        fireflies.material.opacity = night * (0.55 + Math.sin(time * 0.0012) * 0.12);
+        fireflies.rotation.y = time * 0.000018;
+      }
+      if (floatingParticles) floatingParticles.material.opacity = night * 0.75;
+
+      if (lanternGlassMaterial) {
+        lanternGlassMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.025, 0.62, night);
+      }
+      if (lanternBulbMaterial) {
+        lanternBulbMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.08, 1.75, night);
+      }
+      lanternLights.forEach((lantern, i) => {
+        const light = lantern.userData.light;
+        light.intensity = night * (4.6 + Math.sin(time * 0.0015 + i) * 0.16);
+      });
+    }
+
+    function animate(time = 0) {
+      if (!renderer || renderPaused) return;
+      animationFrameId = requestAnimationFrame(animate);
+
+      const deltaTime = previousAnimationTime === null
+        ? 0
+        : Math.min((time - previousAnimationTime) / 1000, 0.05);
+      previousAnimationTime = time;
+      const motionTime = reducedMotionPreference.matches ? 0 : time;
+      const motionDeltaTime = reducedMotionPreference.matches ? 0 : deltaTime;
+      updateAtmosphere(motionTime);
+      updateRabbitMascot(motionTime, motionDeltaTime);
+
+      root.rotation.y += (rotationTarget.y - root.rotation.y) * 0.07;
+      root.rotation.x += (rotationTarget.x - root.rotation.x) * 0.07;
+
+      const seconds = motionTime * 0.001;
+      animatedObjects.forEach(item => {
+        if (item.particles) {
+          item.object.rotation.y = seconds * 0.018;
+        } else {
+          item.object.position.y = item.baseY + Math.sin(seconds * 0.9 + item.phase) * 0.035;
+          item.object.rotation.z = Math.sin(seconds * 0.55 + item.phase) * 0.012;
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    function initChart() {
+      const svg = d3.select("#chart");
+      svg.selectAll("*").remove();
+
+      // Số lượng thanh được tổng hợp trực tiếp từ gardenFlowers.
+      const chartData = flowerTypes.map(flowerType => ({
+        ...flowerType,
+        count: gardenFlowers.filter(flower => flower.type === flowerType.type).length
+      }));
+
+      const node = svg.node();
+      const width = node.clientWidth;
+      const height = node.clientHeight;
+      const margin = {
+        top: 24,
+        right: width < 380 ? 34 : 48,
+        bottom: 48,
+        left: width < 640 ? 180 : Math.min(220, Math.max(184, width * 0.18))
+      };
+      const innerWidth = width - margin.left - margin.right;
+      const innerHeight = height - margin.top - margin.bottom;
+
+      svg.attr("viewBox", `0 0 ${width} ${height}`);
+      const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+      const x = d3.scaleLinear().domain([0, d3.max(chartData, d => d.count)]).nice().range([0, innerWidth]);
+      const y = d3.scaleBand().domain(chartData.map(d => d.name)).range([0, innerHeight]).padding(0.38);
+
+      g.append("g")
+        .attr("class", "axis")
+        .attr("transform", `translate(0,${innerHeight})`)
+        .call(d3.axisBottom(x).ticks(5).tickSize(-innerHeight).tickSizeOuter(0))
+        .call(group => group.select(".domain").remove())
+        .call(group => group.selectAll(".tick line").attr("stroke", "#edf0f7"));
+
+      g.append("g")
+        .attr("class", "axis")
+        .call(d3.axisLeft(y).tickSize(0))
+        .call(group => group.select(".domain").remove())
+        .selectAll("text")
+        .attr("font-weight", 700)
+        .attr("fill", "#4f556d");
+
+      const row = g.selectAll(".bar-row")
+        .data(chartData)
+        .join("g")
+        .attr("class", "bar-row")
+        .attr("role", "button")
+        .attr("tabindex", 0)
+        .attr("aria-label", d => `${d.name}: ${d.count} hoa`)
+        .style("cursor", "pointer")
+        .on("click", function(event, d) {
+          setSelection(selectedType === d.type ? null : d.type);
+        })
+        .on("keydown", function(event, d) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setSelection(selectedType === d.type ? null : d.type);
+          }
+        });
+
+      row.append("rect")
+        .attr("class", "bar")
+        .attr("x", 0)
+        .attr("y", d => y(d.name))
+        .attr("height", y.bandwidth())
+        .attr("rx", y.bandwidth() / 2)
+        .attr("width", d => x(d.count))
+        .attr("fill", d => d.color)
+        .attr("opacity", 0.88);
+
+      row.append("circle")
+        .attr("class", "bar-end")
+        .attr("cx", d => x(d.count))
+        .attr("cy", d => y(d.name) + y.bandwidth() / 2)
+        .attr("r", 8)
+        .attr("fill", d => d.color)
+        .attr("stroke", "#fff")
+        .attr("stroke-width", 3);
+
+      row.append("text")
+        .attr("class", "value")
+        .attr("x", d => x(d.count) + 14)
+        .attr("y", d => y(d.name) + y.bandwidth() / 2)
+        .attr("dy", "0.35em")
+        .attr("fill", "#343950")
+        .attr("font-size", 12)
+        .attr("font-weight", 800)
+        .text(d => d.count);
+    }
+
+    function updateChartHighlight(type) {
+      d3.select("#chart")
+        .selectAll(".bar-row")
+        .each(function(d) {
+          const active = !type || d.type === type;
+          d3.select(this).selectAll(".bar").attr("opacity", active ? 1 : 0.22);
+          d3.select(this).selectAll(".bar-end").attr("r", type === d.type ? 10 : 8);
+          d3.select(this).selectAll(".value").attr("opacity", active ? 1 : 0.42);
+          d3.select(this).attr("aria-current", type === d.type ? "true" : null);
+        });
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window.__chartResizeTimer);
+      window.__chartResizeTimer = setTimeout(initChart, 120);
+    });
+
+    if (!window.d3) {
+      showFallback("Không thể tải biểu đồ", "Thư viện D3.js chưa được tải. Hãy kiểm tra kết nối mạng và tải lại trang.");
+    } else {
+      initChart();
+    }
+
+    document.getElementById("day-mode").addEventListener("click", () => {
+      setAtmosphereMode("day");
+    });
+    document.getElementById("night-mode").addEventListener("click", () => {
+      setAtmosphereMode("night");
+    });
+
+    initThree();
+  </script>
+</body>
+</html>
