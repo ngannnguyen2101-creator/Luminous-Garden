@@ -875,10 +875,10 @@
     let rabbitMascot;
     let rabbitModel;
     let rabbitTarget = null;
+    let rabbitRequestedType = null;
     let rabbitState = "observing";
     let rabbitRoute = [];
     let rabbitRouteIndex = 0;
-    let rabbitDestinationRegionIndex = 0;
     let rabbitStateTimer = 1;
     let rabbitWaterTimer = 0;
     let rabbitWalkPhase = 0;
@@ -2242,10 +2242,10 @@
       });
       root.add(rabbitMascot);
 
-      rabbitDestinationRegionIndex = 0;
       rabbitRoute = [];
       rabbitRouteIndex = 0;
       rabbitTarget = null;
+      rabbitRequestedType = null;
       rabbitState = "observing";
       rabbitStateTimer = 1.1;
       rabbitWalkPhase = 0;
@@ -3335,6 +3335,9 @@
 
     function setSelection(type) {
       selectedType = type;
+      rabbitRequestedType = type;
+      if (type) rabbitPlanNextVisit(type);
+
       const data = flowerTypes.find(item => item.type === type);
       selectedLabel.textContent = data ? data.name : "Tất cả loài hoa";
       updateChartHighlight(type);
@@ -3581,49 +3584,49 @@
       return bestRoute;
     }
 
-    function rabbitPlanNextVisit() {
-      const regionOrder = ["central_garden", "lavender_garden", "glowing_lake"];
-      if (rabbitVisitedFlowerIds.size >= gardenFlowers.length) rabbitVisitedFlowerIds.clear();
-      let attempts = 0;
-      while (attempts < regionOrder.length) {
-        const region = regionOrder[rabbitDestinationRegionIndex];
-        let candidates = gardenFlowers.filter(record =>
-          record.region === region && !rabbitVisitedFlowerIds.has(record.id)
-        );
-        if (!candidates.length) {
-          rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % regionOrder.length;
-          attempts++;
-          continue;
-        }
+    function rabbitPlanNextVisit(preferredType = rabbitRequestedType) {
+      if (!rabbitMascot) return false;
+      if (preferredType && rabbitTarget?.type === preferredType &&
+        (rabbitState === "walking" || rabbitState === "watering")) {
+        rabbitRequestedType = null;
+        return true;
+      }
 
-        candidates.sort((a, b) => {
-          const aDistance = Math.hypot(a.position[0] - rabbitMascot.position.x, a.position[1] - rabbitMascot.position.z);
-          const bDistance = Math.hypot(b.position[0] - rabbitMascot.position.x, b.position[1] - rabbitMascot.position.z);
-          return aDistance - bDistance;
-        });
-        let chosen = null;
-        for (const record of candidates) {
-          const route = rabbitApproachRoute(record);
-          if (route) {
-            chosen = { record, route };
-            break;
-          }
-        }
-        if (!chosen) {
-          rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % regionOrder.length;
-          attempts++;
-          continue;
-        }
+      if (!preferredType && rabbitVisitedFlowerIds.size >= gardenFlowers.length) {
+        rabbitVisitedFlowerIds.clear();
+      }
 
-        rabbitTarget = chosen.record;
-        rabbitRoute = chosen.route;
+      let candidates = gardenFlowers.filter(record =>
+        preferredType
+          ? record.type === preferredType && !rabbitVisitedFlowerIds.has(record.id)
+          : !rabbitVisitedFlowerIds.has(record.id)
+      );
+      if (preferredType && !candidates.length) {
+        candidates = gardenFlowers.filter(record => record.type === preferredType);
+      }
+
+      for (let index = candidates.length - 1; index > 0; index--) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [candidates[index], candidates[swapIndex]] = [candidates[swapIndex], candidates[index]];
+      }
+
+      for (const record of candidates) {
+        const route = rabbitApproachRoute(record);
+        if (!route) continue;
+
+        if (rabbitState === "watering") finishRabbitWatering();
+        rabbitTarget = record;
+        rabbitRoute = route;
         rabbitRouteIndex = 0;
         rabbitState = "walking";
         rabbitStateTimer = 0;
-        return;
+        rabbitRequestedType = null;
+        return true;
       }
-      rabbitState = "observing";
-      rabbitStateTimer = 1.5;
+
+      rabbitState = preferredType ? rabbitState : "observing";
+      if (rabbitState === "observing") rabbitStateTimer = 1.5;
+      return false;
     }
 
     function rabbitFlowerRoot(id) {
@@ -3644,7 +3647,6 @@
       rabbitState = "observing";
       rabbitStateTimer = 1.4 + Math.random() * 1.2;
       rabbitWaterTimer = 0;
-      rabbitDestinationRegionIndex = (rabbitDestinationRegionIndex + 1) % 3;
     }
 
     function updateRabbitMascot(time, deltaTime, movementScale = 1) {
@@ -3659,7 +3661,7 @@
         const dx = waypoint.x - rabbitMascot.position.x;
         const dz = waypoint.z - rabbitMascot.position.z;
         const distance = Math.hypot(dx, dz);
-        const step = Math.min(distance, 0.5 * dt * movementScale);
+        const step = Math.min(distance, 1.2 * dt * movementScale);
         if (distance < 0.035) {
           rabbitMascot.position.x = waypoint.x;
           rabbitMascot.position.z = waypoint.z;
@@ -3673,7 +3675,7 @@
           Math.sin(heading - rabbitMascot.rotation.y),
           Math.cos(heading - rabbitMascot.rotation.y)
         );
-        rabbitMascot.rotation.y += angleDelta * Math.min(1, dt * 5.5 * movementScale);
+        rabbitMascot.rotation.y += angleDelta * Math.min(1, dt * 13.2 * movementScale);
 
         if (rabbitRouteIndex >= rabbitRoute.length) {
           rabbitState = "watering";
@@ -3705,7 +3707,7 @@
       }
 
       if (rabbitState === "walking") {
-        rabbitWalkPhase += dt * 12.4 * movementScale;
+        rabbitWalkPhase += dt * 29.8 * movementScale;
       }
       const stride = rabbitState === "walking" ? Math.sin(rabbitWalkPhase) : 0;
       const idleSway = Math.sin(seconds * 1.7);
