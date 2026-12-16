@@ -3661,7 +3661,7 @@
         const dx = waypoint.x - rabbitMascot.position.x;
         const dz = waypoint.z - rabbitMascot.position.z;
         const distance = Math.hypot(dx, dz);
-        const step = Math.min(distance, 1.2 * dt * movementScale);
+        const step = Math.min(distance, 3.6 * dt * movementScale);
         if (distance < 0.035) {
           rabbitMascot.position.x = waypoint.x;
           rabbitMascot.position.z = waypoint.z;
@@ -3675,7 +3675,7 @@
           Math.sin(heading - rabbitMascot.rotation.y),
           Math.cos(heading - rabbitMascot.rotation.y)
         );
-        rabbitMascot.rotation.y += angleDelta * Math.min(1, dt * 13.2 * movementScale);
+        rabbitMascot.rotation.y += angleDelta * Math.min(1, dt * 20 * movementScale);
 
         if (rabbitRouteIndex >= rabbitRoute.length) {
           rabbitState = "watering";
